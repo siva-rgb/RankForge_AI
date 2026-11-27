@@ -1,1 +1,7 @@
 project_spec.md
+
+# Source corpora: copyrighted/restricted material must never be committed (gap G-20)
+data/
+corpus/
+docs/gap_analysis.md
+
