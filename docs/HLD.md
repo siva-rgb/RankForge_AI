@@ -481,14 +481,19 @@ Production-grade from the start, built **one feature at a time**: each slice rea
 
 | Slice | Target | Scope |
 |---|---|---|
-| S0 Platform baseline | Dec 2026 – Jan 2027 | Kubernetes cluster (k3s or managed), CI/CD, Postgres + pgvector with backups, S3-compatible storage, TLS, monitoring, secrets |
+| S0 Platform baseline | Dec 2026 – Jan 2027 | Terraform, Kubernetes (k3s or managed), CI/CD, Postgres + pgvector with backups, S3-compatible storage, TLS, metrics and alerts, secrets |
 | S1 Exam Pack + syllabus | Feb 2027 | Pack loader with the full X-1 schema, JEE Main pack, syllabus browsable in production |
-| S2 Physics generation | Feb – Apr 2027 | Ingestion (tier gate), retriever, pipeline with Verifier registry + Blind Solver, sandbox, review console, publish |
-| S3 Practice + feedback | Apr – May 2027 | Auth + consent, practice mode, solutions, misconception feedback, wrong-answer map, Elo (stage 1) |
-| S4 Mock test | May – Jun 2027 | Full mock, NTA CBT skin, decimal scoring, attempt-strategy analytics |
-| S5 Payments | Jun – Jul 2027 | Per-exam purchase (config price), entitlement checks; closed beta Jul – Aug 2027 |
-| S6 Chemistry + Maths, metrics | Jul – Sep 2027 | Remaining subjects, pool sizing, metrics/PostHog, prediction plugin |
-| Launch | Oct 2027 | Public launch for the JEE Main January 2028 session; IRT/BKT in shadow mode as data allows |
+| S2 Physics generation + review | Feb – Apr 2027 | Staff identity, source registry (tier gate), ingestion, retriever, pipeline with Verifier registry + Blind Solver, sandbox, review console, publish |
+| S3 Practice + feedback | Apr – May 2027 | Auth + consent, data rights, practice, solutions, misconception feedback, question reporting, Elo (stage 1), dashboard v1 |
+| S4 Content scale-up | May – Jun 2027 | Chemistry + Maths generation, item templates, pool filler, remediation |
+| S5 Mock tests | Jun – Jul 2027 | Physics sectional then full PCM mock, NTA CBT skin, decimal scoring, attempt-strategy analytics; free closed beta from mid-July |
+| S6 Payments | Jul – Aug 2027 | Per-exam purchase (config price), entitlement checks |
+| S7 Metrics + prediction | Aug – Sep 2027 | Metrics/PostHog, prediction plugin, calibration |
+| Buffer + hardening | Sep – Oct 2027 | Load test, security/DR, NTA pattern re-check |
+| Launch | Oct 2027 (latest mid-Nov) | Public launch for the JEE Main January 2028 session; IRT/BKT in shadow mode as data allows |
+| S8+ | 2028 onward | NEET (2029 session), JEE Advanced, Hindi, Android, government exam packs, fine-tuning |
+
+Content and review run as a **continuous track** from S2. Owner and business work runs as a third track from December 2026 (see [`ROADMAP.md`](ROADMAP.md)).
 
 ---
 
@@ -589,8 +594,8 @@ Onboarding an exam means **filling in the extension points (§2.1)**. The genera
 | Data | PostgreSQL + pgvector (CloudNativePG or managed), Valkey, S3-compatible object storage (SeaweedFS or provider) |
 | ML serving | bge-m3 on CPU; later vLLM + LoRA adapters for fine-tuned models |
 | Document parsing | Docling, MinerU |
-| Platform | Kubernetes (k3s / k3d, or managed), Helm, Traefik, cert-manager, Argo CD, SOPS |
-| Observability | Prometheus, Grafana, Loki, OpenTelemetry, GlitchTip; product analytics (e.g. self-hosted PostHog) from S6 |
+| Platform | Terraform (cloud resources), Kubernetes (k3s / k3d, or managed), Helm, Traefik, cert-manager, Argo CD, SOPS |
+| Observability | Prometheus, Grafana, Loki, OpenTelemetry, GlitchTip; product analytics (e.g. self-hosted PostHog) from S7 |
 | External | Claude API, open-weight model API, payment gateway, Google OAuth, email service, Cloudflare |
 
 ---

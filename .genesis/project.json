@@ -1,0 +1,300 @@
+{
+  "schema_version": 2,
+  "project": {
+    "name": "RankForge_AI",
+    "mode": "init",
+    "profile": "prototype",
+    "objective": "...",
+    "constraints": [],
+    "non_goals": [],
+    "trust_boundary": "local repository",
+    "created_at": "2026-11-27T14:12:16.638Z",
+    "updated_at": "2026-11-27T17:42:09.078Z"
+  },
+  "policy": {
+    "ponytail": "full",
+    "autonomy": "human-in-the-loop",
+    "learned_rule_promotion": "human-required",
+    "cleanup": "propose-only",
+    "traces": {
+      "storage": "local",
+      "commit_raw": false,
+      "redact_secrets": true
+    }
+  },
+  "lifecycle": {
+    "phase": "specification",
+    "status": "active",
+    "active_task": "SPEC-1",
+    "blocker": null,
+    "next_action": "Ask the human to review SPEC.md, then record explicit specification approval."
+  },
+  "commands": {},
+  "workflow": {
+    "type": "new-product",
+    "started_at": "2026-11-27T14:12:16.643Z",
+    "spec_check": {
+      "at": "2026-11-27T17:41:54.207Z",
+      "source_hash": "a6ee4e859ac00e08028e2597daf68ea1afd734de08f1729a74bebfa0d430f173",
+      "requirements": [
+        "AC-1",
+        "AC-10",
+        "AC-11",
+        "AC-12",
+        "AC-13",
+        "AC-14",
+        "AC-15",
+        "AC-16",
+        "AC-17",
+        "AC-2",
+        "AC-3",
+        "AC-4",
+        "AC-5",
+        "AC-6",
+        "AC-7",
+        "AC-8",
+        "AC-9",
+        "FR-1",
+        "FR-10",
+        "FR-11",
+        "FR-12",
+        "FR-13",
+        "FR-14",
+        "FR-15",
+        "FR-16",
+        "FR-17",
+        "FR-18",
+        "FR-19",
+        "FR-2",
+        "FR-20",
+        "FR-21",
+        "FR-22",
+        "FR-23",
+        "FR-24",
+        "FR-25",
+        "FR-26",
+        "FR-27",
+        "FR-28",
+        "FR-29",
+        "FR-3",
+        "FR-30",
+        "FR-31",
+        "FR-32",
+        "FR-33",
+        "FR-4",
+        "FR-5",
+        "FR-6",
+        "FR-7",
+        "FR-8",
+        "FR-9",
+        "NFR-1",
+        "NFR-10",
+        "NFR-11",
+        "NFR-2",
+        "NFR-3",
+        "NFR-4",
+        "NFR-5",
+        "NFR-6",
+        "NFR-7",
+        "NFR-8",
+        "NFR-9"
+      ]
+    },
+    "plan_check": null,
+    "plan_approval": null
+  },
+  "artifacts": [
+    {
+      "id": "SPEC-1",
+      "type": "specification",
+      "path": "SPEC.md",
+      "status": "checked",
+      "requirements": [
+        "AC-1",
+        "AC-10",
+        "AC-11",
+        "AC-12",
+        "AC-13",
+        "AC-14",
+        "AC-15",
+        "AC-16",
+        "AC-17",
+        "AC-2",
+        "AC-3",
+        "AC-4",
+        "AC-5",
+        "AC-6",
+        "AC-7",
+        "AC-8",
+        "AC-9",
+        "FR-1",
+        "FR-10",
+        "FR-11",
+        "FR-12",
+        "FR-13",
+        "FR-14",
+        "FR-15",
+        "FR-16",
+        "FR-17",
+        "FR-18",
+        "FR-19",
+        "FR-2",
+        "FR-20",
+        "FR-21",
+        "FR-22",
+        "FR-23",
+        "FR-24",
+        "FR-25",
+        "FR-26",
+        "FR-27",
+        "FR-28",
+        "FR-29",
+        "FR-3",
+        "FR-30",
+        "FR-31",
+        "FR-32",
+        "FR-33",
+        "FR-4",
+        "FR-5",
+        "FR-6",
+        "FR-7",
+        "FR-8",
+        "FR-9",
+        "NFR-1",
+        "NFR-10",
+        "NFR-11",
+        "NFR-2",
+        "NFR-3",
+        "NFR-4",
+        "NFR-5",
+        "NFR-6",
+        "NFR-7",
+        "NFR-8",
+        "NFR-9"
+      ],
+      "source_hash": "a6ee4e859ac00e08028e2597daf68ea1afd734de08f1729a74bebfa0d430f173",
+      "approval": null
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "ASSUMPTION-e19bd228",
+      "text": "SME review capacity is supplied through the owner's personal contacts and is not a blocker for now (D-8).",
+      "status": "open",
+      "source": "docs/gap_analysis.md D-8",
+      "recorded_at": "2026-11-27T17:42:08.526Z"
+    },
+    {
+      "id": "ASSUMPTION-8d6c73c3",
+      "text": "Fine-tuning thresholds (indicative 30-50k approved items) are tentative and decided at implementation (D-9).",
+      "status": "open",
+      "source": "docs/gap_analysis.md D-9",
+      "recorded_at": "2026-11-27T17:42:08.760Z"
+    }
+  ],
+  "invariants": [],
+  "decisions": [
+    {
+      "id": "DECISION-42389fd3",
+      "title": "JEE Main first, multi-exam by design",
+      "text": "JEE Main is the first exam built; further exams are onboarded through Exam Packs and plugins (X-1..X-12) with no core-module changes. Railways is the design reference exam.",
+      "status": "accepted",
+      "source": "docs/gap_analysis.md D-1; ADR-0010",
+      "recorded_at": "2026-11-27T17:42:07.109Z"
+    },
+    {
+      "id": "DECISION-5fa211fd",
+      "title": "Per-exam cost-recovery pricing as config",
+      "text": "Students pay a low price per exam to attempt that exam's tests, set to recover LLM+infra cost. Rs 50 is a placeholder; price, inclusions and free allowance are Exam Pack config.",
+      "status": "accepted",
+      "source": "docs/gap_analysis.md D-2; ADR-0014",
+      "recorded_at": "2026-11-27T17:42:07.291Z"
+    },
+    {
+      "id": "DECISION-0a46de34",
+      "title": "Two engineers, vertical slices, production-grade from S0",
+      "text": "Team is 2 engineers. Each feature/slice reaches production before the next ships; infra is production-grade from S0 and components arrive with the first slice that needs them.",
+      "status": "accepted",
+      "source": "docs/gap_analysis.md D-3, D-4; ADR-0013",
+      "recorded_at": "2026-11-27T17:42:07.480Z"
+    },
+    {
+      "id": "DECISION-32171ab1",
+      "title": "Cloud-agnostic means portable building blocks",
+      "text": "Kubernetes, PostgreSQL+pgvector, S3-compatible storage, OCI images; may run on AWS/GCP/Azure or any VM provider, including managed equivalents behind portable interfaces.",
+      "status": "accepted",
+      "source": "docs/gap_analysis.md D-5, D-6",
+      "recorded_at": "2026-11-27T17:42:07.705Z"
+    },
+    {
+      "id": "DECISION-739554f4",
+      "title": "Verifier registry and Blind Solver",
+      "text": "Answer keys come from verifier plugins where the form allows, and an independent solver without access to solution/key cross-checks every item; disagreement forces FULL review. Never claim 'guaranteed correct'.",
+      "status": "accepted",
+      "source": "ADR-0011; G-04, G-07",
+      "recorded_at": "2026-11-27T17:42:07.930Z"
+    },
+    {
+      "id": "DECISION-ec5993b1",
+      "title": "Staged learner model Elo then IRT then BKT",
+      "text": "Elo from the first response; IRT and BKT run in shadow and take over per scope when a configured data threshold is met and they beat the current model on held-out prediction.",
+      "status": "accepted",
+      "source": "docs/gap_analysis.md D-10; ADR-0012",
+      "recorded_at": "2026-11-27T17:42:08.131Z"
+    },
+    {
+      "id": "DECISION-07dea89d",
+      "title": "Content licence-tier policy",
+      "text": "All content follows the T1-T7 tier policy; T6 and sources without an acquisition record are refused; T2-T5 never displayed; legal opinion required before S2 ingestion of T2/T3/T5.",
+      "status": "accepted",
+      "source": "docs/DATA_SOURCES.md; G-11, G-20",
+      "recorded_at": "2026-11-27T17:42:08.332Z"
+    }
+  ],
+  "knowledge": [],
+  "tasks": [
+    {
+      "id": "SPEC-1",
+      "outcome": "Produce an approved, implementation-ready product specification",
+      "state": "active",
+      "risk": "medium",
+      "owner": null,
+      "scope": [
+        "SPEC.md"
+      ],
+      "dependencies": [],
+      "requirements": [],
+      "gates": [
+        {
+          "id": "independent-review",
+          "command": "",
+          "mandatory": true,
+          "status": "pending",
+          "evidence": null
+        }
+      ],
+      "next_action": "Interview the human, record durable context, and replace every placeholder in SPEC.md.",
+      "blocker": null,
+      "notes": [],
+      "failures": [],
+      "limitations": [],
+      "created_at": "2026-11-27T14:12:16.643Z",
+      "updated_at": "2026-11-27T17:41:54.207Z"
+    }
+  ],
+  "learning_proposals": [],
+  "cleanup_proposals": [],
+  "controls": [],
+  "discovery": null,
+  "checkpoint": {
+    "at": "2026-11-27T17:42:08.984Z",
+    "revision": {
+      "commit": "941a1d59ddf2fdb73305b6893023cdaafb25fa83",
+      "dirty": true,
+      "source_hash": "de07b84afc51d5be0522db92bb9eef3a86f98b8436ed8aeaf9766bc89f87e2c9"
+    },
+    "active_task": "SPEC-1",
+    "next_action": "Ask the human to review SPEC.md, then record explicit specification approval."
+  },
+  "legacy": null
+}

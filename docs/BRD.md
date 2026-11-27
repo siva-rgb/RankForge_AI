@@ -81,7 +81,7 @@ That last part powers the main student benefit. When a student picks a wrong opt
 |---|---|---|
 | BO-1 | Deliver question quality that students trust as "exam-like" | ≥ 95% of published questions pass expert review; < 0.5% of attempts lead to a valid "wrong answer key" report |
 | BO-2 | Improve student outcomes measurably | Within each student, misconceptions that received remediation are fixed (correct on a later probe item) significantly more often than comparable misconceptions that were not yet remediated. A raw "score vs own baseline" gain is reported but not used as proof, because coaching also raises scores (see Appendix A) |
-| BO-3 | Build a large, unique, continuously growing question pool | ≥ 2.8k reviewed Physics questions when the closed beta opens (Jul 2027), growing to ≥ 8.4k across PCM by the end of slice S6 (Sep 2027), per the TDD §5.2 pool-sizing model; ≥ 25k published by month 12; near-duplicate rate < 2%; problem-archetype coverage tracked per topic |
+| BO-3 | Build a large, unique, continuously growing question pool | ≥ 2.8k reviewed Physics questions when the closed beta opens (Jul 2027), growing to ≈ 8.4k across PCM at public launch (Oct 2027) and ≈ 13.8k by Dec 2027 (G-31), per the TDD §5.2 pool-sizing model; ≥ 25k published by month 12; near-duplicate rate < 2%; problem-archetype coverage tracked per topic |
 | BO-4 | **Recover cost at a low per-exam price** | Revenue from per-exam purchases covers LLM + infrastructure + payment fees each month. The unit-economics model (TDD §17) shows the break-even number of paying users at several price points, with price as an input (₹50 is the working placeholder). Total cost per published item (LLM + review + rework) is tracked as the headline cost metric |
 | BO-5 | Make adding a new exam cheap | A new exam whose subject family already exists goes live in ≤ 8 weeks, mostly content and configuration work. A new subject family (e.g. the first government exam with GA) is planned separately |
 | BO-6 | Grow retention | D30 retention ≥ 25%; ≥ 3 sessions/week for paying users during their exam cycle |
@@ -359,21 +359,41 @@ Training AI commercially on copyrighted material (T2/T3/T5) is **legally unsettl
 
 ## 12. Release Roadmap
 
-Delivered as **vertical slices**: each slice goes to production before the next one starts (D-4). Two engineers (D-3). Dates are targets.
+Delivered in **three parallel tracks** (G-27 to G-33). The feature-level plan is in [`ROADMAP.md`](ROADMAP.md).
+- Slices reach production **in order** (D-4). The next slice may be built while the previous one is hardened (G-29, to confirm).
+- Two engineers (D-3). Dates are targets.
 
 | Slice | Target | Outcome in production |
 |---|---|---|
-| **S0 — Platform baseline** | Dec 2026 – Jan 2027 | Kubernetes cluster (k3s or a managed equivalent), CI/CD, PostgreSQL + pgvector with backups, S3-compatible storage, TLS, monitoring, secrets |
+| **S0 — Platform baseline** | Dec 2026 – Jan 2027 | Terraform-provisioned Kubernetes (k3s or managed), CI/CD, PostgreSQL + pgvector with backups, S3-compatible storage, TLS, metrics and alerts, secrets |
 | **S1 — Exam Pack + syllabus** | Feb 2027 | Exam Pack loader with the full extension-point schema; JEE Main pack; syllabus browsable |
-| **S2 — Physics generation** | Feb – Apr 2027 | **Legal opinion received before ingestion starts.** Ingestion with tier gate, retriever, generation pipeline with verifier plugins and blind cross-check, sandbox, review console, first published Physics items |
-| **S3 — Practice + feedback** | Apr – May 2027 | PRD done; sign-up with consent; practice mode; solutions; misconception feedback (incl. numerical wrong-answer matching); Elo ratings |
-| **S4 — Mock test** | May – Jun 2027 | Full JEE Main mock in the NTA CBT interface; decimal scoring; attempt-strategy analytics |
-| **S5 — Payments** | Jun – Jul 2027 | Per-exam purchase with config price; entitlements. **Closed beta Jul – Aug 2027** (prep season for new droppers and Class 12) |
-| **S6 — Chemistry + Maths, metrics** | Jul – Sep 2027 | Remaining subjects; pool sizing; metrics and experimentation; score prediction plugin |
-| **Public launch** | **Oct 2027** | For the **January 2028 JEE Main session**. IRT/BKT run in shadow mode as data allows |
-| **Expand** | 2028 onward | NEET (UG), JEE Advanced, Hindi, Android app, first government exam pack (Railways or Banking), fine-tuning |
+| **S2 — Physics generation + review** | Feb – Apr 2027 | **Legal opinion received before T2/T3/T5 ingestion.** Source registry and tier gate, ingestion, retriever, pipeline with verifier plugins and blind cross-check, sandbox, review console, first published Physics items |
+| **S3 — Practice + feedback** | Apr – May 2027 | PRD done; sign-up with consent; data rights and legal pages; practice; solutions; misconception feedback; question reporting; Elo; dashboard v1 |
+| **S4 — Content scale-up** | May – Jun 2027 | Chemistry and Maths generation; item templates; pool filler; misconception remediation |
+| **S5 — Mock tests** | Jun – Jul 2027 | Physics sectional mock, then full PCM mock in the NTA CBT interface; decimal scoring; attempt-strategy analytics. **Free closed beta from mid-July** |
+| **S6 — Payments** | Jul – Aug 2027 | Per-exam purchase with config price; entitlements; built during the free beta |
+| **S7 — Metrics + prediction** | Aug – Sep 2027 | Metrics and experimentation; score prediction plugin; calibration |
+| **Buffer + hardening** | Sep – Oct 2027 | Load tests at 2× peak; security/DR; re-check the pattern against the new NTA bulletin |
+| **Public launch** | **Oct 2027** (latest mid-Nov) | For the **January 2028 JEE Main session**. IRT/BKT in shadow mode as data allows |
+| **Expand** | 2028 onward | NEET (UG) for the 2029 session, JEE Advanced, Hindi, Android app, first government exam pack, fine-tuning |
 
-*Timing note:* JEE Main runs two sessions a year (typically January and April). The April 2027 session is not reachable; the plan targets January 2028.
+**Content track (continuous from S2):**
+- Physics from March: ≥ 2.8k items by beta open.
+- Chemistry and Maths from mid-May: ≈ 8.4k PCM at launch.
+- ≈ 13.8k by December 2027.
+
+**Owner track (starts December 2026):**
+
+| Task | Start |
+|---|---|
+| Legal opinion | Dec 2026 |
+| Brand and domain | Dec 2026 |
+| PRD | Jan 2027 |
+| Business entity and gateway KYC | Apr 2027 |
+| Beta recruiting | May 2027 |
+| Pre-launch marketing | Aug 2027 |
+
+*Timing note:* JEE Main runs two sessions a year (typically January and April). The April 2027 session is not reachable; the plan targets January 2028, with April 2028 as a second sales window.
 
 ---
 
