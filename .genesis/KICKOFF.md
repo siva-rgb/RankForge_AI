@@ -6,29 +6,26 @@
 
 Load the official Ponytail skill at `full`. Verify repository state and baseline before editing.
 
-- objective: ...
+- objective: Build RankForge AI, a low-cost, multi-exam AI exam-prep platform whose questions are computationally verified and independently cross-checked, with misconception-specific feedback and adaptive practice; Release 1 is the JEE Main public launch (Oct 2027), and further exams are onboarded through Exam Packs and plugins with no core changes.
 - mode/profile: init / prototype
-- workflow: new-product / specification
-- phase/status: specification / active
-- active task: SPEC-1 — Produce an approved, implementation-ready product specification
+- workflow: new-product / planning
+- phase/status: planning / active
+- active task: none
 - owner: unassigned
 - blocker: none
-- next action: Ask the human to review SPEC.md, then record explicit specification approval.
+- next action: Create requirement-linked implementation tasks with executable gates, then run genesis plan check.
 - source hash: de07b84afc51d5be0522db92bb9eef3a86f98b8436ed8aeaf9766bc89f87e2c9
-- phase instruction: Present the checked SPEC.md for explicit human approval. Do not write product implementation code.
-- specification: SPEC.md / checked
+- phase instruction: Create requirement-linked implementation tasks with executable gates. Do not write product implementation code.
+- specification: SPEC.md / approved
 - requirements: AC-1, AC-10, AC-11, AC-12, AC-13, AC-14, AC-15, AC-16, AC-17, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-8, AC-9, FR-1, FR-10, FR-11, FR-12, FR-13, FR-14, FR-15, FR-16, FR-17, FR-18, FR-19, FR-2, FR-20, FR-21, FR-22, FR-23, FR-24, FR-25, FR-26, FR-27, FR-28, FR-29, FR-3, FR-30, FR-31, FR-32, FR-33, FR-4, FR-5, FR-6, FR-7, FR-8, FR-9, NFR-1, NFR-10, NFR-11, NFR-2, NFR-3, NFR-4, NFR-5, NFR-6, NFR-7, NFR-8, NFR-9
 
 ## Completed work
 
-- none
+- SPEC-1: Produce an approved, implementation-ready product specification · proof: independent-review:pass
 
 ## Active evidence and failures
 
-- gates: independent-review:pending
-- failures: none recorded
-- limitations: none recorded
-- notes: none recorded
+- no active task
 
 ## Binding context
 

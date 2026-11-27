@@ -4,12 +4,12 @@
     "name": "RankForge_AI",
     "mode": "init",
     "profile": "prototype",
-    "objective": "...",
+    "objective": "Build RankForge AI, a low-cost, multi-exam AI exam-prep platform whose questions are computationally verified and independently cross-checked, with misconception-specific feedback and adaptive practice; Release 1 is the JEE Main public launch (Oct 2027), and further exams are onboarded through Exam Packs and plugins with no core changes.",
     "constraints": [],
     "non_goals": [],
     "trust_boundary": "local repository",
     "created_at": "2026-11-27T14:12:16.638Z",
-    "updated_at": "2026-11-27T17:42:09.078Z"
+    "updated_at": "2026-11-27T17:43:52.955Z"
   },
   "policy": {
     "ponytail": "full",
@@ -23,11 +23,11 @@
     }
   },
   "lifecycle": {
-    "phase": "specification",
+    "phase": "planning",
     "status": "active",
-    "active_task": "SPEC-1",
+    "active_task": null,
     "blocker": null,
-    "next_action": "Ask the human to review SPEC.md, then record explicit specification approval."
+    "next_action": "Create requirement-linked implementation tasks with executable gates, then run genesis plan check."
   },
   "commands": {},
   "workflow": {
@@ -108,7 +108,7 @@
       "id": "SPEC-1",
       "type": "specification",
       "path": "SPEC.md",
-      "status": "checked",
+      "status": "approved",
       "requirements": [
         "AC-1",
         "AC-10",
@@ -173,7 +173,12 @@
         "NFR-9"
       ],
       "source_hash": "a6ee4e859ac00e08028e2597daf68ea1afd734de08f1729a74bebfa0d430f173",
-      "approval": null
+      "approval": {
+        "human": "Sivananda",
+        "reason": "Release 1 spec reviewed",
+        "at": "2026-11-27T17:43:31.301Z",
+        "source_hash": "a6ee4e859ac00e08028e2597daf68ea1afd734de08f1729a74bebfa0d430f173"
+      }
     }
   ],
   "assumptions": [
@@ -256,7 +261,7 @@
     {
       "id": "SPEC-1",
       "outcome": "Produce an approved, implementation-ready product specification",
-      "state": "active",
+      "state": "done",
       "risk": "medium",
       "owner": null,
       "scope": [
@@ -269,8 +274,13 @@
           "id": "independent-review",
           "command": "",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "human": "Sivananda",
+            "reason": "Release 1 spec reviewed",
+            "source_hash": "de07b84afc51d5be0522db92bb9eef3a86f98b8436ed8aeaf9766bc89f87e2c9",
+            "observed_at": "2026-11-27T17:43:31.301Z"
+          }
         }
       ],
       "next_action": "Interview the human, record durable context, and replace every placeholder in SPEC.md.",
@@ -279,7 +289,7 @@
       "failures": [],
       "limitations": [],
       "created_at": "2026-11-27T14:12:16.643Z",
-      "updated_at": "2026-11-27T17:41:54.207Z"
+      "updated_at": "2026-11-27T17:43:31.301Z"
     }
   ],
   "learning_proposals": [],
@@ -287,14 +297,14 @@
   "controls": [],
   "discovery": null,
   "checkpoint": {
-    "at": "2026-11-27T17:42:08.984Z",
+    "at": "2026-11-27T17:43:52.889Z",
     "revision": {
-      "commit": "941a1d59ddf2fdb73305b6893023cdaafb25fa83",
+      "commit": "b9a5c185f7009a85365b240b66f072657743dc88",
       "dirty": true,
       "source_hash": "de07b84afc51d5be0522db92bb9eef3a86f98b8436ed8aeaf9766bc89f87e2c9"
     },
-    "active_task": "SPEC-1",
-    "next_action": "Ask the human to review SPEC.md, then record explicit specification approval."
+    "active_task": null,
+    "next_action": "Create requirement-linked implementation tasks with executable gates, then run genesis plan check."
   },
   "legacy": null
 }
