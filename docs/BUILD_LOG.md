@@ -375,6 +375,15 @@ The owner ran the F0.2 gates and `genesis task complete . --id F0.2`: done.
 
 **How it's recorded:** Genesis decision `DEC-CLOUD-GCP`, plus notes on tasks C-CLOUD, F0.3, F0.5 and F0.6 (the India-region checks apply to production). The evidence note is `docs/evidence/c-cloud.md`: a pointer only, with no account numbers.
 
+**Clarification, same day: local first, then GCP, per feature.** The owner first said "no billing, everything local". Claude briefly proposed one big cloud go-live in June 2027 (decision `DEC-LOCAL-FIRST`). The owner then clarified: **each feature is built and tested locally first, then moved to GCP as soon as it is finished.** This is recorded as `DEC-LOCAL-THEN-GCP`, which replaces the earlier decision. It matches the approved plan, so the spec and plan did not change.
+
+| Stage of a feature | Where | Cost |
+|---|---|---|
+| Build, then test (Tilt; `up.sh --ci`) | Laptop k3d cluster | Free |
+| Promote: the task's staging and prod gates | GCP staging (US), then production (Mumbai) | GCP billing, with a budget alert |
+
+GCP billing starts with the first platform task promoted to the cloud (F0.3 onward).
+
 ---
 
 ## Glossary

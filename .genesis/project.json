@@ -9,7 +9,7 @@
     "non_goals": [],
     "trust_boundary": "local repository",
     "created_at": "2026-11-27T14:12:16.638Z",
-    "updated_at": "2026-11-28T15:16:35.832Z"
+    "updated_at": "2026-11-28T15:49:11.535Z"
   },
   "policy": {
     "ponytail": "full",
@@ -304,6 +304,14 @@
       "status": "accepted",
       "source": "owner, conversation 2026-11-28",
       "recorded_at": "2026-11-28T15:16:35.832Z"
+    },
+    {
+      "id": "DEC-LOCAL-THEN-GCP",
+      "title": "Each feature: build and test locally, then promote to GCP (supersedes DEC-LOCAL-FIRST)",
+      "text": "Owner clarification 2026-11-28. Supersedes DEC-LOCAL-FIRST; there is no single June 2027 go-live. Every feature is developed and tested on the local k3d cluster (Tilt, deploy/local/up.sh --ci) first, then promoted to GCP staging (US region, synthetic data) and production (asia-south1) as soon as it is finished, matching D-3/D-4 and the approved plan. GCP billing starts with the first promoted platform task (F0.3 onward); budget alerts are mandatory. No SPEC or plan change is needed.",
+      "status": "accepted",
+      "source": "owner, conversation 2026-11-28",
+      "recorded_at": "2026-11-28T15:49:11.535Z"
     }
   ],
   "knowledge": [],
