@@ -1,0 +1,342 @@
+# RankForge AI — Build Log
+
+A plain-language journal of every step taken on RankForge AI so far: what was done, why it was needed, and what it produced.
+
+**How to read it**
+- **Phase A** covers design and planning. No product code was written in this phase.
+- **Phase B** covers building, one task at a time. Each command shows the shell to use, why it was run, and what success looks like.
+- Short commit IDs (like `c6a7aae`) point to saved versions in git. Run `git show <id>` to see one.
+- Unfamiliar words are explained in the [Glossary](#glossary) at the end.
+
+Approver for all decisions: **Sivananda** (project owner).
+
+---
+
+## Phase A: Design and planning
+
+### A1. Understanding the project and finding the gaps
+
+| | |
+|---|---|
+| **What was done** | Read every design document (`project_spec.md`, BRD, HLD, TDD, DATA_SOURCES, FINETUNING_RESEARCH) and checked the `data/` folder and git history. Wrote a critical review of the plan: gaps, risks, "known unknowns" (questions we know we can't answer yet) and "unknown knowns" (things already available that the plan wasn't using). |
+| **Why** | Before building, we needed one shared, honest picture of what RankForge is and where the plan was weak. The main finding: the engineering was strong, but the business side was unproven, and subject-expert (SME) review time was the real bottleneck, not computing cost. |
+| **Result** | The review. Your annotated notes on it later became `docs/gap_analysis.md` (see A3). |
+
+### A2. "Does it still work if I swap JEE for a Railways exam?"
+
+| | |
+|---|---|
+| **What was done** | Compared JEE Main with RRB NTPC / Group D: paper shape, time per question, marking, language, which questions code can check, and how quickly content goes out of date. |
+| **Why** | You want RankForge to serve many exams, not just JEE. We had to know which parts of the design were truly exam-neutral. |
+| **Result** | The answer: the **platform** carries over, the **question-making workflow** only about half carries over, and some JEE-specific assumptions were built into the logic. This led to the "multi-exam standard": 12 named extension points (X-1 to X-12) that each exam fills in, so a new exam adds configuration and plug-ins instead of changing the core. |
+
+### A3. Restructuring the gap analysis into an architect's brief
+
+| | |
+|---|---|
+| **What was done** | Rewrote your annotated `docs/gap_analysis.md` into a brief another AI "architect" could act on. It contains fixed decisions (D-1 to D-10), the multi-exam standard, a register of numbered gaps (G-01 onward) with priorities, risks, open questions and a "definition of done". |
+| **Why** | Your notes (SMEs from your own contacts, low per-exam price, 2 engineers, production-grade infrastructure built one feature at a time, cloud-agnostic, JEE Main first) had to become firm rules the architect could not reopen. |
+| **Result** | `docs/gap_analysis.md` v1.0. Note: this file is listed in `.gitignore`, so it is on your disk but **not in git**. Your original copy was backed up first. |
+
+### A4. Your two clarifications
+
+| Clarification | What it means in the design |
+|---|---|
+| **₹50 is a placeholder price.** It buys access to attempt an exam's tests, and may change before launch. | Price is a setting in each exam's configuration, never a number written into code. The cost model shows break-even at ₹30, ₹50 and ₹99. |
+| **Elo first, then IRT, then BKT.** All three are used. | Recorded as decision D-10. Elo (the chess-style rating) works from day one with little data. IRT (rates question difficulty and student ability on one scale) takes over once there are enough answers. BKT (tracks whether a student has mastered each concept) follows. All three sit behind one interface, so switching never changes the test engine. Each switch happens only when the new model predicts better, and can be undone with one setting. |
+
+### A5. The architect pass
+
+| | |
+|---|---|
+| **What was done** | Three AI workers updated the design documents in parallel, all using one shared list of names so they agreed. Then their results were cross-checked and leftover mismatches fixed. |
+| **Why** | The design documents had to reflect the multi-exam standard, staged learner model, per-exam pricing and feature-by-feature delivery before any planning could start. |
+| **Result** | BRD v0.3, HLD v0.2, TDD v0.3, DATA_SOURCES v0.2, FINETUNING_RESEARCH v0.2, and five new decision records (ADRs) in `docs/adr/`: |
+
+| ADR | Decision |
+|---|---|
+| 0010 | Extension points and subject families (how any exam plugs in) |
+| 0011 | Verifier registry and blind solver (answers checked by code, then by a second AI that doesn't see the answer) |
+| 0012 | Staged learner model (Elo → IRT → BKT) |
+| 0013 | Vertical-slice delivery (build one feature all the way to production, then the next) |
+| 0014 | Price as per-exam configuration |
+
+`data/` and `corpus/` were also added to `.gitignore`, so the copyrighted PDFs can't be committed by accident. You committed this work on `main` as `941a1d5`.
+
+### A6. Roadmap verification
+
+| | |
+|---|---|
+| **What was done** | Checked the roadmap dates across the BRD, HLD and TDD, and tested the plan against its own numbers. |
+| **Why** | Dates agreed, but the logic didn't. For example, a "full JEE mock" was promised before Chemistry and Maths content existed, and content was treated as one stage when it is really continuous work limited by review time. |
+| **Result** | The roadmap was restructured into three tracks (A: build, B: content and review, C: owner and business work), with a sectional mock first and the full mock later, a buffer before launch, and owner lead times. This became `docs/ROADMAP.md` v0.2. |
+
+### A7. Alignment check: "Is everything lined up? Can I start building?"
+
+| | |
+|---|---|
+| **What was done** | Checked that slice names and dates match in every document, and that every requirement, component and extension point maps to a roadmap feature. Fixed two stale lines (beta dates in ADR-0013, risk #1 in the closure report). |
+| **Why** | Building on misaligned documents means rework later. |
+| **Result** | Design aligned. One blocker remained: Genesis (our project tool) does not allow code until a specification and plan are approved. |
+
+### A8. SPEC.md drafted and approved
+
+| | |
+|---|---|
+| **What was done** | Wrote `SPEC.md` for **Release 1, the JEE Main public launch**: 33 functional requirements, 11 non-functional requirements and 17 testable acceptance criteria, plus constraints, non-goals, risks and open questions Q-1 to Q-12. Each requirement points back to its source in the BRD, TDD or ROADMAP. |
+| **Why** | Genesis needs an approved spec before planning. It is the contract the plan and every check are measured against. |
+| **Result** | `genesis spec check` passed (61 requirements). Approved by Sivananda ("Release 1 spec reviewed"). Committed on the new branch `docs/design-baseline` as `b9a5c18`, together with ROADMAP v0.2 and the Genesis project state. |
+
+### A9. Removing `msg.txt` and setting the Genesis objective
+
+| | |
+|---|---|
+| **What was done** | Deleted `msg.txt` (a stray commit-message file committed by accident) and wrote the project's one-sentence objective into Genesis. |
+| **Why** | Keep the repo clean, and give every future session the same statement of what we are building. |
+| **Result** | Commit `d9e1730`. The objective: *build a low-cost, multi-exam AI exam-prep platform whose questions are computationally verified and independently cross-checked, with misconception-specific feedback and adaptive practice; Release 1 is the JEE Main public launch (Oct 2027), and further exams are added through Exam Packs and plug-ins with no core changes.* |
+
+### A10. The task plan, reviews, fixes and approval
+
+| | |
+|---|---|
+| **What was done** | Created the task plan and ran `genesis plan check`. A first version had 17 tasks. After your pasted reviews, two independent AI review rounds and my own checks, it was rebuilt to **38 tasks**. |
+| **Why** | Genesis's own check only confirms every requirement has a task. The reviews tested what it doesn't: the order tasks run in, whether each check can really run on Windows, and whether proofs would go stale. |
+| **Result** | Plan approved by Sivananda on 2026-11-28 ("S0+S1 detailed; S2-L blocked placeholders, re-planned at slice start"). Committed as `dd3ab12`. |
+
+Examples of issues the reviews caught and fixed:
+
+| Issue | Fix |
+|---|---|
+| A slice depended on a task that didn't exist | Pointed it to the right task (F1.6) |
+| Under PowerShell, `bash` starts WSL and checks fail | Genesis must be run from Git Bash on Windows; `doctor.sh` checks this |
+| Cache files inside the repo would make proofs stale | Caches moved outside the repo; a "clean-tree" check added |
+| Type check would fail on an empty folder | Added a small starter file |
+| Owner tasks used a checker no task had built yet | All of them now depend on F0.0 |
+| S6 (payments) unlocked mocks that only S5 builds | S6 now depends on S5 |
+
+What the 38 tasks are:
+
+| Group | Count | Status |
+|---|---|---|
+| S0 Foundation (F0.0–F0.9) | 10 | Detailed, ready to build |
+| S1 Exam setup (F1.1–F1.6) | 6 | Detailed, ready to build |
+| Owner tasks (C-CLOUD, C-LEGAL, C-SME-PHY …) | 14 | Closed by you with a short evidence note and sign-off |
+| S2–S7, the NTA pattern re-check (FL.5), and launch hardening (L) | 8 | Locked placeholders, planned in detail when each stage starts |
+
+### A11. Explanations given along the way
+
+| Question | Short answer |
+|---|---|
+| **What am I approving?** | The first two stages in detail: the technical foundation (S0) and the exam setup (S1). Everything else is listed but locked. |
+| **Does the plan cover the whole project?** | It covers all of Release 1 (the JEE Main launch). Post-launch operations (Nov 2027 – Apr 2028), growing the pool to about 13.8k questions, and Release 2+ (NEET, JEE Advanced, Hindi, Android, Railways/Banking, fine-tuning) are not in it. Each will get its own spec and plan later. |
+| **How does a question reach a student?** | Questions are **not** made when a student arrives. They are made in advance, checked by code and AI, approved by an SME, and stored in a **question pool**. Students are served from the pool: two new students may see the same questions, and a returning student sees ones they haven't seen. When a topic runs low, a background job orders more. The pool *is* the cache. This keeps quality checked, answers instant and AI cost per student near zero. |
+| **Where do the AI agent pipeline and fine-tuning sit?** | Knowledge loading, the agent pipeline and the SME review console are stage **S2** (Physics, Feb–Apr 2027). Automatic pool refill plus Chemistry and Maths are **S4** (May–Jun 2027). Fine-tuning is **Release 2** (roadmap items **R2.3 and R2.4**, 2028 onward) and is a non-goal for Release 1. Release 1 only collects the data that makes fine-tuning possible later. |
+
+---
+
+## Phase B: Build, slice S0
+
+### Task F0.0 — Developer toolchain
+
+**Goal:** make sure every tool the project needs is installed at the right version, so later checks can run on your laptop.
+
+**Done when:** two checks (gates) pass: `doctor` (all tools present) and `evidence-checker` (the owner-note checker passes its own self-test).
+
+#### (a) Scripts written
+
+| | |
+|---|---|
+| **Who** | Claude |
+| **What** | Four files, committed as `54ae933`. |
+| **Why** | We needed one command that tells you what is missing, and a checker for your owner-task notes. |
+
+| File | What it does |
+|---|---|
+| `scripts/doctor.sh` | Checks each tool is installed at the minimum version, that you're in Git Bash on Windows, and that caches live outside the repo. With `--clean-tree` it also flags stray files that would make Genesis proofs stale. |
+| `scripts/check-evidence.sh` | Checks an owner note in `docs/evidence/`. It needs three headings (Decision, Date, Evidence location) and refuses emails, phone numbers, PAN, GSTIN, Aadhaar, IFSC, bank numbers and pasted legal text. |
+| `.tool-versions` | Minimum version of each tool (e.g. Python 3.12, Node 22, Helm 3.14). |
+| `docs/dev-setup.md` | Install steps for each tool. |
+
+The first doctor run failed as expected: uv, Python 3.12, Helm, k3d, Tilt, Terraform, k6, Gitleaks and `gh` were missing, and Node was too old.
+
+#### (b) Install the tools with winget
+
+**Shell:** PowerShell
+
+```powershell
+winget install astral-sh.uv OpenJS.NodeJS.LTS Helm.Helm k3d.k3d Hashicorp.Terraform GrafanaLabs.k6 Gitleaks.Gitleaks GitHub.cli
+```
+
+- **Why:** installs eight tools in one go. You ran it yourself because installers can ask for admin rights.
+- **What happened:** 7 of 8 installed. The GitHub CLI failed with **exit code 1602**, which means "installation cancelled". This usually happens when the Windows "Allow this app to make changes?" pop-up is closed or answered No.
+
+| Tool | Installed version | Used for |
+|---|---|---|
+| uv | 0.13.10 | Python and package manager |
+| Node.js | 26.13.1 | The website (Next.js) |
+| Helm | 4.3.2 | Installing apps on Kubernetes |
+| k3d | 5.9.0 | A small Kubernetes cluster on your laptop |
+| Terraform | 1.17.2 | Creating cloud servers from code |
+| k6 | 2.4.0 | Load testing |
+| Gitleaks | 8.30.1 | Catching passwords committed by mistake |
+| GitHub CLI | cancelled | Talking to GitHub from the terminal |
+
+- **Success looks like:** winget reports "Successfully installed" for each package.
+
+#### (c) Retry the GitHub CLI and install Tilt
+
+**Shell:** PowerShell
+
+```powershell
+winget install GitHub.cli
+```
+- **Why:** the first attempt was cancelled. Click **Yes** on the admin pop-up (it can hide behind other windows; check the taskbar).
+
+```powershell
+iex ((New-Object net.webclient).DownloadString('https://raw.githubusercontent.com/tilt-dev/tilt/master/scripts/install.ps1'))
+```
+- **Why:** Tilt (runs the whole app on your laptop and reloads it as code changes) is not on winget, so it uses its own install script.
+- **Success looks like:** both finish without errors. `gh` ended up in `C:\Program Files\GitHub CLI`.
+
+#### (d) Keep tool caches outside the repo
+
+**Shell:** Git Bash
+
+```bash
+echo 'export RUFF_CACHE_DIR="$HOME/.cache/rankforge/ruff"' >> ~/.bashrc
+echo 'export MYPY_CACHE_DIR="$HOME/.cache/rankforge/mypy"' >> ~/.bashrc
+source ~/.bashrc
+```
+
+- **Why:** Genesis proves a task is done by recording a fingerprint (hash) of **every file in the repo**. Ruff and mypy (the code checkers) normally write cache files inside the repo. Those files would change the fingerprint and make earlier proofs look out of date ("stale"). These lines tell both tools to keep their caches in your home folder instead.
+- **Success looks like:** doctor shows `ok RUFF_CACHE_DIR=...` and `ok MYPY_CACHE_DIR=...`.
+
+#### (e) Doctor still said "not found": stale PATH
+
+- **What happened:** doctor still showed `FAIL ... not found` for uv, Python, Helm, k3d, Terraform, k6, Gitleaks and `gh`, even though they were installed.
+- **Why:** PATH (the list of folders Windows searches for programs) was updated by the installers, but your Git Bash was opened inside VS Code. It keeps the PATH VS Code had when it started, before the installs. A new terminal tab is not enough.
+- **Fix:** close **every** VS Code window, then reopen it.
+- **Check (Git Bash):**
+  ```bash
+  which uv helm k3d terraform k6 gitleaks gh
+  ```
+  **Success looks like:** each tool prints a folder path.
+
+#### (f) Install Python 3.12
+
+**Shell:** Git Bash
+
+```bash
+uv python install 3.12
+```
+
+- **Why:** the spec requires Python 3.12. The Python already on the laptop was 3.11 from the Microsoft Store. This step had failed earlier only because `uv` wasn't on PATH yet.
+- **Success looks like:** uv reports Python 3.12 installed (doctor later showed 3.12.16).
+
+#### (g) Run the doctor
+
+**Shell:** Git Bash, in the project folder
+
+```bash
+cd "/c/Users/Asus/OneDrive/Desktop/Data Analytics/Project/RankForge_AI"
+bash scripts/doctor.sh
+```
+
+- **Why:** confirms every tool, the shell and the cache settings in one go.
+- **Success looks like:** every line says `ok` and the last line is `doctor: ok`. That is what you got.
+
+#### (h) Record the proof and close F0.0
+
+**Shell:** Git Bash, in the project folder
+
+```bash
+genesis gate . F0.0
+genesis task complete . --id F0.0
+```
+
+- **Why:** `genesis gate` runs F0.0's two checks and saves the results as evidence. `genesis task complete` marks the task done, which only works if that evidence is fresh.
+- **Success looks like:** both `doctor` and `evidence-checker` pass, and F0.0 shows as done.
+- **Result:** the evidence files (`.genesis/evidence/F0.0-doctor.json`, `F0.0-evidence-checker.json`) were committed as `c6a7aae`.
+
+#### (i) Log in to the GitHub CLI
+
+**Shell:** Git Bash
+
+```bash
+gh auth login
+gh auth status
+```
+
+Choose **GitHub.com → HTTPS → Login with a web browser**, then enter the code it shows.
+
+- **Success looks like:** `gh auth status` says you are logged in to github.com.
+
+**Why do we need this when we already use `git commit`?** They do different jobs:
+
+| | `git commit` / `git push` | `gh` (GitHub CLI) |
+|---|---|---|
+| What it does | Saves code on your computer (commit) and uploads it to GitHub (push) | Lets the terminal ask GitHub questions and give it instructions |
+| Talks to | Your local repo; push sends files to GitHub | GitHub website features: Actions, pull requests, secrets |
+| Example | "Save this version" | "Did the automatic tests pass on GitHub for my latest commit?" |
+
+In F0.1 we set up **GitHub Actions**, the automatic checks GitHub runs every time you push. One of F0.1's gates (`ci-green`) must confirm that GitHub's run **passed for this exact commit**. That result lives on GitHub, not in your git history, and `gh` is how a script reads it. Later stages also use `gh` to open pull requests, store deployment secrets in GitHub (never in code), and check that a deploy went out. You only log in once.
+
+**F0.0 status: done.**
+
+---
+
+## Up next
+
+**F0.1 — Code skeleton and CI (in progress).** It creates:
+- a FastAPI backend and a Next.js frontend, each with one smoke test;
+- code-quality checks (ruff, mypy, eslint, TypeScript);
+- two Docker images;
+- the GitHub Actions pipeline.
+
+Its gates include the checks above, both image builds, the `ci-green` check, and the clean-tree check. When it's ready, you'll get the exact commands to push and run the gates.
+
+## Phase B continued
+
+<!-- Later entries are appended below this line. -->
+
+### F0.1: Code skeleton and CI (2026-11-28)
+
+**Goal:** an empty but real app that builds, passes its checks and is built by GitHub on every push. Every later feature is added to this skeleton.
+
+**What Claude built:**
+
+| Part | Files | Why |
+|---|---|---|
+| Backend (API) | `apps/api/rankforge_api/main.py`: `/healthz` and `/version` | `/healthz` lets Kubernetes check the app is alive. `/version` reports the commit it was built from, so later deploy checks can prove the right version is live. |
+| Frontend (web) | `apps/web/`: Next.js page "RankForge AI, coming soon" | The student app grows from here. |
+| Python setup | `pyproject.toml`, `uv.lock` | Lists the libraries with exact locked versions, so every machine and CI installs the same thing. |
+| Checks | ruff (style), mypy (types), pytest (2 smoke tests); eslint and tsc for web | Catch mistakes automatically before code ships. |
+| Containers | `apps/api/Dockerfile`, `apps/web/Dockerfile` | Packages each app the same way for staging and production. |
+| Safety | `.dockerignore` keeps `data/`, `corpus/`, docs and secrets out of images; `.gitignore` now skips `node_modules`, `.next`, `.venv` and caches | Copyrighted source material must never end up in an image, and build junk must never end up in git. |
+| Line endings | `.gitattributes` (`eol=lf`) | Windows would otherwise convert scripts to CRLF line endings, which breaks bash. |
+| CI | `.github/workflows/ci.yml`: python, web and secrets-scan jobs, then push-images | On every push, GitHub re-runs all checks on a clean machine, scans for leaked secrets, and stores both images in GitHub's registry (ghcr.io). |
+| CI proof | `scripts/ci-green.sh` | Asks GitHub (through `gh`) whether CI passed for **this exact commit**. This is why `gh auth login` was needed. |
+
+**Checked locally:**
+- ruff, mypy and 2 smoke tests pass;
+- web lint, typecheck and build pass;
+- both images build, and running them returned `{"status":"ok"}` and the web page.
+
+**Found during the work:**
+- The first `git add` picked up `node_modules`, because `.gitignore` didn't list it yet. It was unstaged and the ignore list fixed.
+- gitleaks (the secret scanner) flags two lines of `docs/HLD.md`, in the tech-stack table, as a "generic API key". They are false positives (plain text, no key). The owner must decide how to handle them, because the CI secret scan fails until they do. Claude is not allowed to allow-list scanner findings by itself.
+
+---
+
+## Glossary
+
+| Term | Meaning |
+|---|---|
+| **Genesis** | The project tool that keeps the spec, the task plan and the proof that each task is done, all inside the repo. |
+| **Gate** | A check a task must pass before it counts as done, e.g. "doctor says ok" or "the website builds". |
+| **Evidence** | The saved result of a gate. It is tied to a fingerprint of the repo, so any file change makes it stale and the gate must be re-run. |
+| **Slice** | A stage of delivery that takes one feature all the way to production (S0 foundation, S1 exam setup, S2 question generation …). |
+| **PATH** | The list of folders your computer searches when you type a program's name. New installs are only seen by terminals started afterwards. |
+| **CI** | Continuous Integration: automatic checks that run on GitHub's servers every time code is pushed. |
+| **winget** | Windows' built-in command-line app installer. |
+| **uv** | A fast tool that installs Python itself and the project's Python packages. |

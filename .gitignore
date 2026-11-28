@@ -5,3 +5,16 @@ data/
 corpus/
 docs/gap_analysis.md
 
+
+# Build output, dependencies and caches
+node_modules/
+.next/
+.venv/
+__pycache__/
+*.pyc
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+*.tsbuildinfo
+.env
+.env.*
