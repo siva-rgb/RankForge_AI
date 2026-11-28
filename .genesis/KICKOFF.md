@@ -8,14 +8,14 @@ Load the official Ponytail skill at `full`. Verify repository state and baseline
 
 - objective: Build RankForge AI, a low-cost, multi-exam AI exam-prep platform whose questions are computationally verified and independently cross-checked, with misconception-specific feedback and adaptive practice; Release 1 is the JEE Main public launch (Oct 2027), and further exams are onboarded through Exam Packs and plugins with no core changes.
 - mode/profile: init / prototype
-- workflow: new-product / planning
-- phase/status: planning / active
-- active task: none
+- workflow: new-product / build
+- phase/status: build / active
+- active task: F0.1 — Monorepo skeleton per TDD §9 (README stubs for services, packages, exam_packs, subject_families, evals, deploy); FastAPI and Next.js skeletons with one smoke test each; ruff, mypy, eslint (called directly), tsc and tests in GitHub Actions; caches configured outside the repo; .dockerignore excludes data/ and corpus/; API and web images built and pushed by CI for HEAD; .gitattributes forces LF (* text=auto eol=lf); next-env.d.ts committed and tsconfig incremental=false; pyproject registers all pytest markers with --strict-markers; both Dockerfiles use the repo root as build context (filtered by .dockerignore); packages/core/__init__.py stub so mypy packages has a file to check
 - owner: unassigned
 - blocker: none
-- next action: Create requirement-linked implementation tasks with executable gates, then run genesis plan check.
-- source hash: de07b84afc51d5be0522db92bb9eef3a86f98b8436ed8aeaf9766bc89f87e2c9
-- phase instruction: Create requirement-linked implementation tasks with executable gates. Do not write product implementation code.
+- next action: Run the task pre-flight. Long-running: run all of this task's gates in one call from Git Bash with 'genesis gate . <task> --timeout 1800000'.
+- source hash: 25241c81982f326f9fd0e899b583037c8b3b7a83d1c05359a0e051e49ff43799
+- phase instruction: Implement only the active task and prove it against current sources.
 - specification: SPEC.md / approved
 - requirements: AC-1, AC-10, AC-11, AC-12, AC-13, AC-14, AC-15, AC-16, AC-17, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-8, AC-9, FR-1, FR-10, FR-11, FR-12, FR-13, FR-14, FR-15, FR-16, FR-17, FR-18, FR-19, FR-2, FR-20, FR-21, FR-22, FR-23, FR-24, FR-25, FR-26, FR-27, FR-28, FR-29, FR-3, FR-30, FR-31, FR-32, FR-33, FR-4, FR-5, FR-6, FR-7, FR-8, FR-9, NFR-1, NFR-10, NFR-11, NFR-2, NFR-3, NFR-4, NFR-5, NFR-6, NFR-7, NFR-8, NFR-9
 
@@ -25,13 +25,16 @@ Load the official Ponytail skill at `full`. Verify repository state and baseline
 
 ## Active evidence and failures
 
-- no active task
+- gates: ruff:pending, mypy:pending, py-smoke:pending, web-lint:pending, web-typecheck:pending, web-build:pending, dockerignore:pending, api-image:pending, web-image:pending, ci-green:pending, gitattributes:pending, clean-tree:pending
+- failures: none recorded
+- limitations: none recorded
+- notes: apps/api/ and apps/web/ are the skeleton roots; later tasks (F0.5, F1.3, F1.6) own named sub-paths inside them after F0.1 is done.
 
 ## Binding context
 
 - decisions: DECISION-42389fd3: JEE Main first, multi-exam by design, DECISION-5fa211fd: Per-exam cost-recovery pricing as config, DECISION-0a46de34: Two engineers, vertical slices, production-grade from S0, DECISION-32171ab1: Cloud-agnostic means portable building blocks, DECISION-739554f4: Verifier registry and Blind Solver, DECISION-ec5993b1: Staged learner model Elo then IRT then BKT, DECISION-07dea89d: Content licence-tier policy
-- invariants: none confirmed
-- assumptions: ASSUMPTION-e19bd228: SME review capacity is supplied through the owner's personal contacts and is not a blocker for now (D-8). [open]; ASSUMPTION-8d6c73c3: Fine-tuning thresholds (indicative 30-50k approved items) are tentative and decided at implementation (D-9). [open]
+- invariants: INVARIANT-b26e2448: On Windows, Genesis gates must be run from Git Bash: from PowerShell, cmd.exe resolves bash to the WSL launcher and every bash gate fails. scripts/doctor.sh asserts MSYSTEM on Windows only; macOS, Linux and CI need no special shell.; INVARIANT-a3c57567: Gates must leave no files in the working tree (caches, TF_DATA_DIR, logs and ephemeral state live outside the repo), because any file change makes earlier gate proofs stale. Run all of a task's gates in one genesis gate call after the last edit, and approve independent-review last.; INVARIANT-bbbe01c6: An independent-review gate is approved only by someone other than the task's author (approver != author). Genesis cannot enforce this while task owner is null, so it is a working rule.
+- assumptions: ASSUMPTION-e19bd228: SME review capacity is supplied through the owner's personal contacts and is not a blocker for now (D-8). [open]; ASSUMPTION-8d6c73c3: Fine-tuning thresholds (indicative 30-50k approved items) are tentative and decided at implementation (D-9). [open]; ASSUMPTION-35b00d1e: AC-17 (NTA bulletin pattern re-check) blocks launch, as the approved SPEC says ('applied before launch'): task L depends on FL.5. If the bulletin lands after mid-Nov 2027, launch slips. Owner to confirm, or amend SPEC AC-17 to allow a post-launch patch. [open]
 - knowledge: none recorded
 
 ## Resume
