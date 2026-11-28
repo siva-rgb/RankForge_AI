@@ -7,4 +7,4 @@ Cloud provider: Google Cloud (GCP). Production in asia-south1 (Mumbai): all real
 2026-11-28
 
 ## Evidence location
-Owner's GCP console: billing account and project IDs (rankforge-staging, rankforge-prod) recorded in the owner's private store, not in git.
+Owner's GCP console: billing account and the staging and production project IDs, recorded in the owner's private store, not in git.
