@@ -1,0 +1,22 @@
+{
+  "task": "F0.0",
+  "gate": "evidence-checker",
+  "command": "bash scripts/check-evidence.sh --self-test",
+  "started_at": "2026-11-28T12:16:24.540Z",
+  "observed_at": "2026-11-28T12:16:28.886Z",
+  "exit_code": 0,
+  "signal": null,
+  "stdout": "  ok    valid note accepted\n  ok    no-decision rejected\n  ok    bad-date rejected\n  ok    empty-location rejected\n  ok    email rejected\n  ok    phone rejected\n  ok    pan rejected\n  ok    gstin rejected\n  ok    aadhaar rejected\n  ok    ifsc rejected\n  ok    bank rejected\n  ok    legal rejected\n  ok    long note rejected\n  ok    missing file rejected\ncheck-evidence self-test: ok\n",
+  "stderr": "",
+  "revision": {
+    "commit": "54ae9332385dd92daf5c4b0834a33ca122be26df",
+    "dirty": true
+  },
+  "source_hash": "80bfe3eaa27defdc23102e4f516e40110fb32ea053c5f344fcac8b155c27764e",
+  "environment": {
+    "node": "v26.13.1",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "hash": "7635a414cae0e533a695f838d02496c14bc35f7f239a6dc67b8f31ae3b638695"
+}

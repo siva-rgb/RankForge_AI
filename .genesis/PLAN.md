@@ -10,7 +10,7 @@
 
 ### F0.0 — Dev toolchain pinned and verifiable: uv (Python 3.12), Node LTS, Docker, kubectl, helm, k3d, tilt, terraform, k6, gitleaks, gh. scripts/doctor.sh works on Windows, macOS, Linux and CI; on Windows only (uname -s MINGW*/MSYS*/CYGWIN*, or OS=Windows_NT) it fails unless run under Git Bash ($MSYSTEM set) and unless tool caches/state (ruff, mypy, pytest, TF_DATA_DIR) live outside the repo. scripts/check-evidence.sh validates owner evidence notes (required headings, no PII/KYC/legal text); doctor.sh --clean-tree fails if any untracked or ignored file exists that Genesis would hash (outside data/, corpus/, node_modules, .venv, .next, dist, build, caches)
 
-- state/risk: active / low
+- state/risk: done / low
 - requirements: NFR-10
 - scope: scripts/doctor.sh, scripts/check-evidence.sh, .tool-versions, docs/dev-setup.md
 - gates: doctor: bash scripts/doctor.sh, evidence-checker: bash scripts/check-evidence.sh --self-test

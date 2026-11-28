@@ -14,7 +14,7 @@ Load the official Ponytail skill at `full`. Verify repository state and baseline
 - owner: unassigned
 - blocker: none
 - next action: Run the task pre-flight. Long-running: run all of this task's gates in one call from Git Bash with 'genesis gate . <task> --timeout 1800000'.
-- source hash: 25241c81982f326f9fd0e899b583037c8b3b7a83d1c05359a0e051e49ff43799
+- source hash: 80bfe3eaa27defdc23102e4f516e40110fb32ea053c5f344fcac8b155c27764e
 - phase instruction: Implement only the active task and prove it against current sources.
 - specification: SPEC.md / approved
 - requirements: AC-1, AC-10, AC-11, AC-12, AC-13, AC-14, AC-15, AC-16, AC-17, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-8, AC-9, FR-1, FR-10, FR-11, FR-12, FR-13, FR-14, FR-15, FR-16, FR-17, FR-18, FR-19, FR-2, FR-20, FR-21, FR-22, FR-23, FR-24, FR-25, FR-26, FR-27, FR-28, FR-29, FR-3, FR-30, FR-31, FR-32, FR-33, FR-4, FR-5, FR-6, FR-7, FR-8, FR-9, NFR-1, NFR-10, NFR-11, NFR-2, NFR-3, NFR-4, NFR-5, NFR-6, NFR-7, NFR-8, NFR-9
@@ -22,6 +22,7 @@ Load the official Ponytail skill at `full`. Verify repository state and baseline
 ## Completed work
 
 - SPEC-1: Produce an approved, implementation-ready product specification · proof: independent-review:pass
+- F0.0: Dev toolchain pinned and verifiable: uv (Python 3.12), Node LTS, Docker, kubectl, helm, k3d, tilt, terraform, k6, gitleaks, gh. scripts/doctor.sh works on Windows, macOS, Linux and CI; on Windows only (uname -s MINGW*/MSYS*/CYGWIN*, or OS=Windows_NT) it fails unless run under Git Bash ($MSYSTEM set) and unless tool caches/state (ruff, mypy, pytest, TF_DATA_DIR) live outside the repo. scripts/check-evidence.sh validates owner evidence notes (required headings, no PII/KYC/legal text); doctor.sh --clean-tree fails if any untracked or ignored file exists that Genesis would hash (outside data/, corpus/, node_modules, .venv, .next, dist, build, caches) · proof: .genesis/evidence/F0.0-doctor.json, .genesis/evidence/F0.0-evidence-checker.json
 
 ## Active evidence and failures
 

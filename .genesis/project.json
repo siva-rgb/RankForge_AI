@@ -9,7 +9,7 @@
     "non_goals": [],
     "trust_boundary": "local repository",
     "created_at": "2026-11-27T14:12:16.638Z",
-    "updated_at": "2026-11-28T09:33:37.195Z"
+    "updated_at": "2026-11-28T12:19:53.525Z"
   },
   "policy": {
     "ponytail": "full",
@@ -328,7 +328,7 @@
     {
       "id": "F0.0",
       "outcome": "Dev toolchain pinned and verifiable: uv (Python 3.12), Node LTS, Docker, kubectl, helm, k3d, tilt, terraform, k6, gitleaks, gh. scripts/doctor.sh works on Windows, macOS, Linux and CI; on Windows only (uname -s MINGW*/MSYS*/CYGWIN*, or OS=Windows_NT) it fails unless run under Git Bash ($MSYSTEM set) and unless tool caches/state (ruff, mypy, pytest, TF_DATA_DIR) live outside the repo. scripts/check-evidence.sh validates owner evidence notes (required headings, no PII/KYC/legal text); doctor.sh --clean-tree fails if any untracked or ignored file exists that Genesis would hash (outside data/, corpus/, node_modules, .venv, .next, dist, build, caches)",
-      "state": "active",
+      "state": "done",
       "risk": "low",
       "owner": null,
       "scope": [
@@ -346,15 +346,25 @@
           "id": "doctor",
           "command": "bash scripts/doctor.sh",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "path": ".genesis/evidence/F0.0-doctor.json",
+            "source_hash": "80bfe3eaa27defdc23102e4f516e40110fb32ea053c5f344fcac8b155c27764e",
+            "hash": "af4ece6d68da2fda91a740fd000860cd80f170a172ee3e542a766c8d398362c6",
+            "observed_at": "2026-11-28T12:16:24.403Z"
+          }
         },
         {
           "id": "evidence-checker",
           "command": "bash scripts/check-evidence.sh --self-test",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "path": ".genesis/evidence/F0.0-evidence-checker.json",
+            "source_hash": "80bfe3eaa27defdc23102e4f516e40110fb32ea053c5f344fcac8b155c27764e",
+            "hash": "7635a414cae0e533a695f838d02496c14bc35f7f239a6dc67b8f31ae3b638695",
+            "observed_at": "2026-11-28T12:16:28.886Z"
+          }
         }
       ],
       "next_action": "Run the task pre-flight.",
@@ -363,7 +373,7 @@
       "failures": [],
       "limitations": [],
       "created_at": "2026-11-27T18:18:07.707Z",
-      "updated_at": "2026-11-27T18:36:09.431Z"
+      "updated_at": "2026-11-28T12:19:53.524Z"
     },
     {
       "id": "F0.1",

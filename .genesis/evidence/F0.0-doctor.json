@@ -1,0 +1,22 @@
+{
+  "task": "F0.0",
+  "gate": "doctor",
+  "command": "bash scripts/doctor.sh",
+  "started_at": "2026-11-28T12:16:17.204Z",
+  "observed_at": "2026-11-28T12:16:24.403Z",
+  "exit_code": 0,
+  "signal": null,
+  "stdout": "Platform\n  ok    Git Bash (MINGW64)\nTools (minimum versions from .tool-versions)\n  ok    uv 0.13.10\n  ok    python 3.12.16\n  ok    nodejs 26.13.1\n  ok    docker 29.6.2\n  ok    kubectl 1.36.1\n  ok    helm 4.3.2\n  ok    k3d 5.9.0\n  ok    tilt 0.37.9\n  ok    terraform 1.17.2\n  ok    k6 2.4.0\n  ok    gitleaks 8.30.1\n  ok    gh 2.106.0\nCaches and tool state (must live outside the repo on Windows)\n  ok    RUFF_CACHE_DIR=C:/Users/Asus/.cache/rankforge/ruff\n  ok    MYPY_CACHE_DIR=C:/Users/Asus/.cache/rankforge/mypy\n  ok    TF_DATA_DIR unset (Terraform gates set it per directory under $TMPDIR)\n  ok    pytest cache disabled in gates (-p no:cacheprovider)\ndoctor: ok\n",
+  "stderr": "",
+  "revision": {
+    "commit": "54ae9332385dd92daf5c4b0834a33ca122be26df",
+    "dirty": false
+  },
+  "source_hash": "80bfe3eaa27defdc23102e4f516e40110fb32ea053c5f344fcac8b155c27764e",
+  "environment": {
+    "node": "v26.13.1",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "hash": "af4ece6d68da2fda91a740fd000860cd80f170a172ee3e542a766c8d398362c6"
+}
