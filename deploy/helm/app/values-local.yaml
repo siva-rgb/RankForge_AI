@@ -1,0 +1,11 @@
+# Local k3d + Tilt (Tilt replaces the image references with what it builds).
+api:
+  image: { repository: rankforge-api, tag: dev }
+  replicas: 1
+  resources: { requests: { cpu: 50m, memory: 64Mi }, limits: { memory: 256Mi } }
+web:
+  image: { repository: rankforge-web, tag: dev }
+  replicas: 1
+  resources: { requests: { cpu: 50m, memory: 64Mi }, limits: { memory: 256Mi } }
+ingress:
+  host: rankforge.localhost

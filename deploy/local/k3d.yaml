@@ -1,0 +1,23 @@
+# Local cluster for development (F0.2). Created by deploy/local/up.sh.
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata:
+  name: rankforge
+servers: 1
+agents: 0
+kubeAPI:                   # bind the API to localhost (Windows otherwise picks the LAN IP)
+  host: "127.0.0.1"
+  hostIP: "127.0.0.1"
+ports:
+  - port: 8080:80          # http://rankforge.localhost:8080 -> Traefik ingress
+    nodeFilters: [loadbalancer]
+registries:
+  create:                  # Tilt pushes locally built images here
+    name: rankforge-registry
+    host: "0.0.0.0"
+    hostPort: "5005"
+options:
+  k3s:
+    extraArgs:
+      - arg: --disable=metrics-server
+        nodeFilters: [server:*]

@@ -338,6 +338,30 @@ Its gates include the checks above, both image builds, the `ci-green` check, and
 
 **Tip:** `gh run watch` only shows runs that are still going. Use `gh run list` to see finished ones.
 
+6. The owner ran `genesis task complete . --id F0.1`, and Claude committed the proof and this log (`8fc5ea9`).
+
+### F0.2: Local Kubernetes cluster (2026-11-28)
+
+**Goal:** run the app on the laptop the same way it will run in production. Problems then show up locally, not first in staging.
+
+**What Claude built:**
+
+| Part | File | What it is, simply | Why |
+|---|---|---|---|
+| Local cluster | `deploy/local/k3d.yaml` | A small Kubernetes cluster inside Docker (k3d), plus a private image store on port 5005 | Production runs on Kubernetes, so local runs on Kubernetes too |
+| Helm chart | `deploy/helm/app/` | The install recipe for the app: 2 deployments (api, web), 2 services, 1 ingress (front door) | **The same recipe** is used for local, staging and production. Only the values file changes |
+| Values | `values.yaml` (production-shaped defaults), `values-local.yaml` (1 copy each, small memory) | Settings per environment | Heavy parts (Postgres, Valkey, workers, sandbox, embedder) have on/off switches, off for now, so a 16 GB laptop can run a subset |
+| Tilt | `Tiltfile` | Watches your code, rebuilds the images and redeploys automatically | A fast edit → see-it-running loop |
+| Start script | `deploy/local/up.sh` | `up.sh` starts the dev loop; `--ci` builds, deploys, waits until healthy, checks it through the front door, and exits; `--down` deletes the cluster | One command for everything, and the `--ci` mode is the F0.2 gate |
+
+**Safety built in:**
+- Containers run as a non-root user with no extra Linux privileges.
+- Each container has health checks (readiness and liveness) and memory limits.
+
+**Problem found and fixed:** on Windows, k3d first set the cluster's API address to the laptop's Wi-Fi IP (192.168.x.x), so `kubectl` timed out. Fixed by pinning the API to `127.0.0.1` in `k3d.yaml`.
+
+**Result:** `bash deploy/local/up.sh --ci` printed "SUCCESS. All workloads are healthy" and `up.sh: ok`. The API and the web page respond at `http://rankforge.localhost:8080`. The first run takes about 5 minutes (downloads and first builds); later runs are much faster.
+
 ---
 
 ## Glossary

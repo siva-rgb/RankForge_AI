@@ -1,0 +1,35 @@
+# Defaults are production-shaped; environment files (values-local.yaml, later staging/prod) override them.
+gitSha: dev
+
+api:
+  image: { repository: ghcr.io/siva-rgb/rankforge_ai/api, tag: "", pullPolicy: IfNotPresent }
+  replicas: 2
+  port: 8000
+  resources:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { memory: 512Mi }
+
+web:
+  image: { repository: ghcr.io/siva-rgb/rankforge_ai/web, tag: "", pullPolicy: IfNotPresent }
+  replicas: 2
+  port: 3000
+  resources:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { memory: 512Mi }
+
+imagePullSecrets: []
+
+ingress:
+  enabled: true
+  className: traefik
+  host: rankforge.example.com
+  tls: { enabled: false, secretName: "" }   # cert-manager wiring arrives in F0.4
+
+# Heavy components: off by default, switched on per environment as their slices land.
+# The flags exist now so a 16 GB laptop can run a subset of production.
+components:
+  postgres: { enabled: false }   # F0.5 (CloudNativePG / managed Postgres)
+  valkey:   { enabled: false }   # cache + queue, slice S2
+  workers:  { enabled: false }   # Celery ingestion/generation, slice S2
+  sandbox:  { enabled: false }   # verifier sandbox, slice S2
+  embedder: { enabled: false }   # bge-m3, slice S2

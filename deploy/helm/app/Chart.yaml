@@ -1,0 +1,6 @@
+apiVersion: v2
+name: rankforge
+description: RankForge AI application (API + web). Same chart for local, staging and production.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
