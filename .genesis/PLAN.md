@@ -18,7 +18,7 @@
 
 ### F0.1 — Monorepo skeleton per TDD §9 (README stubs for services, packages, exam_packs, subject_families, evals, deploy); FastAPI and Next.js skeletons with one smoke test each; ruff, mypy, eslint (called directly), tsc and tests in GitHub Actions; caches configured outside the repo; .dockerignore excludes data/ and corpus/; API and web images built and pushed by CI for HEAD; .gitattributes forces LF (* text=auto eol=lf); next-env.d.ts committed and tsconfig incremental=false; pyproject registers all pytest markers with --strict-markers; both Dockerfiles use the repo root as build context (filtered by .dockerignore); packages/core/__init__.py stub so mypy packages has a file to check
 
-- state/risk: active / low
+- state/risk: done / low
 - requirements: NFR-10
 - scope: apps/api/, apps/web/, services/README.md, packages/README.md, packages/core/__init__.py, exam_packs/README.md, subject_families/README.md, evals/README.md, deploy/README.md, tests/smoke/, pyproject.toml, uv.lock, .gitattributes, .dockerignore, .github/workflows/ci.yml, scripts/ci-green.sh
 - gates: ruff: uv run ruff check ., mypy: uv run mypy packages apps/api, py-smoke: uv run pytest -q -p no:cacheprovider tests/smoke, web-lint: npm --prefix apps/web run lint, web-typecheck: npm --prefix apps/web run typecheck, web-build: npm --prefix apps/web run build, dockerignore: bash -c "grep -qx data/ .dockerignore && grep -qx corpus/ .dockerignore", api-image: docker build -f apps/api/Dockerfile -t rankforge-api:gate ., web-image: docker build -f apps/web/Dockerfile -t rankforge-web:gate ., ci-green: bash scripts/ci-green.sh ci.yml --require-head --require-job push-images, gitattributes: bash -c "grep -q 'eol=lf' .gitattributes", clean-tree: bash scripts/doctor.sh --clean-tree
@@ -26,7 +26,7 @@
 
 ### F0.2 — Local dev: k3d cluster + Tilt using the same app Helm chart as production; heavy components switchable in values; works on a 16 GB laptop; deploy/local/up.sh creates the k3d cluster from deploy/local/k3d.yaml if missing, then runs tilt ci (and can tear down)
 
-- state/risk: queued / low
+- state/risk: active / low
 - requirements: NFR-10
 - scope: deploy/local/, deploy/helm/app/, Tiltfile
 - gates: tilt-ci: bash deploy/local/up.sh --ci, clean-tree: bash scripts/doctor.sh --clean-tree

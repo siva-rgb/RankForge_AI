@@ -10,11 +10,11 @@ Load the official Ponytail skill at `full`. Verify repository state and baseline
 - mode/profile: init / prototype
 - workflow: new-product / build
 - phase/status: build / active
-- active task: F0.1 — Monorepo skeleton per TDD §9 (README stubs for services, packages, exam_packs, subject_families, evals, deploy); FastAPI and Next.js skeletons with one smoke test each; ruff, mypy, eslint (called directly), tsc and tests in GitHub Actions; caches configured outside the repo; .dockerignore excludes data/ and corpus/; API and web images built and pushed by CI for HEAD; .gitattributes forces LF (* text=auto eol=lf); next-env.d.ts committed and tsconfig incremental=false; pyproject registers all pytest markers with --strict-markers; both Dockerfiles use the repo root as build context (filtered by .dockerignore); packages/core/__init__.py stub so mypy packages has a file to check
+- active task: F0.2 — Local dev: k3d cluster + Tilt using the same app Helm chart as production; heavy components switchable in values; works on a 16 GB laptop; deploy/local/up.sh creates the k3d cluster from deploy/local/k3d.yaml if missing, then runs tilt ci (and can tear down)
 - owner: unassigned
 - blocker: none
 - next action: Run the task pre-flight. Long-running: run all of this task's gates in one call from Git Bash with 'genesis gate . <task> --timeout 1800000'.
-- source hash: 80bfe3eaa27defdc23102e4f516e40110fb32ea053c5f344fcac8b155c27764e
+- source hash: 8eec6c5cee45316d7915cc30528702eafead61f96e932ba451ac3345c370299e
 - phase instruction: Implement only the active task and prove it against current sources.
 - specification: SPEC.md / approved
 - requirements: AC-1, AC-10, AC-11, AC-12, AC-13, AC-14, AC-15, AC-16, AC-17, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-8, AC-9, FR-1, FR-10, FR-11, FR-12, FR-13, FR-14, FR-15, FR-16, FR-17, FR-18, FR-19, FR-2, FR-20, FR-21, FR-22, FR-23, FR-24, FR-25, FR-26, FR-27, FR-28, FR-29, FR-3, FR-30, FR-31, FR-32, FR-33, FR-4, FR-5, FR-6, FR-7, FR-8, FR-9, NFR-1, NFR-10, NFR-11, NFR-2, NFR-3, NFR-4, NFR-5, NFR-6, NFR-7, NFR-8, NFR-9
@@ -23,13 +23,14 @@ Load the official Ponytail skill at `full`. Verify repository state and baseline
 
 - SPEC-1: Produce an approved, implementation-ready product specification · proof: independent-review:pass
 - F0.0: Dev toolchain pinned and verifiable: uv (Python 3.12), Node LTS, Docker, kubectl, helm, k3d, tilt, terraform, k6, gitleaks, gh. scripts/doctor.sh works on Windows, macOS, Linux and CI; on Windows only (uname -s MINGW*/MSYS*/CYGWIN*, or OS=Windows_NT) it fails unless run under Git Bash ($MSYSTEM set) and unless tool caches/state (ruff, mypy, pytest, TF_DATA_DIR) live outside the repo. scripts/check-evidence.sh validates owner evidence notes (required headings, no PII/KYC/legal text); doctor.sh --clean-tree fails if any untracked or ignored file exists that Genesis would hash (outside data/, corpus/, node_modules, .venv, .next, dist, build, caches) · proof: .genesis/evidence/F0.0-doctor.json, .genesis/evidence/F0.0-evidence-checker.json
+- F0.1: Monorepo skeleton per TDD §9 (README stubs for services, packages, exam_packs, subject_families, evals, deploy); FastAPI and Next.js skeletons with one smoke test each; ruff, mypy, eslint (called directly), tsc and tests in GitHub Actions; caches configured outside the repo; .dockerignore excludes data/ and corpus/; API and web images built and pushed by CI for HEAD; .gitattributes forces LF (* text=auto eol=lf); next-env.d.ts committed and tsconfig incremental=false; pyproject registers all pytest markers with --strict-markers; both Dockerfiles use the repo root as build context (filtered by .dockerignore); packages/core/__init__.py stub so mypy packages has a file to check · proof: .genesis/evidence/F0.1-ruff.json, .genesis/evidence/F0.1-mypy.json, .genesis/evidence/F0.1-py-smoke.json, .genesis/evidence/F0.1-web-lint.json, .genesis/evidence/F0.1-web-typecheck.json, .genesis/evidence/F0.1-web-build.json, .genesis/evidence/F0.1-dockerignore.json, .genesis/evidence/F0.1-api-image.json, .genesis/evidence/F0.1-web-image.json, .genesis/evidence/F0.1-ci-green.json, .genesis/evidence/F0.1-gitattributes.json, .genesis/evidence/F0.1-clean-tree.json
 
 ## Active evidence and failures
 
-- gates: ruff:pending, mypy:pending, py-smoke:pending, web-lint:pending, web-typecheck:pending, web-build:pending, dockerignore:pending, api-image:pending, web-image:pending, ci-green:pending, gitattributes:pending, clean-tree:pending
+- gates: tilt-ci:pending, clean-tree:pending
 - failures: none recorded
 - limitations: none recorded
-- notes: apps/api/ and apps/web/ are the skeleton roots; later tasks (F0.5, F1.3, F1.6) own named sub-paths inside them after F0.1 is done.
+- notes: none recorded
 
 ## Binding context
 

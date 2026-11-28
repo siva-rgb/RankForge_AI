@@ -1,0 +1,22 @@
+{
+  "task": "F0.1",
+  "gate": "ruff",
+  "command": "uv run ruff check .",
+  "started_at": "2026-11-28T13:35:03.244Z",
+  "observed_at": "2026-11-28T13:35:10.329Z",
+  "exit_code": 0,
+  "signal": null,
+  "stdout": "All checks passed!\n",
+  "stderr": "",
+  "revision": {
+    "commit": "117dbe71d6843b2c021c1725691409389397caa5",
+    "dirty": false
+  },
+  "source_hash": "8eec6c5cee45316d7915cc30528702eafead61f96e932ba451ac3345c370299e",
+  "environment": {
+    "node": "v26.13.1",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "hash": "79ec92cd1c34a023f7f438ad5ef5562626cacd91204a408cdd4db8845609a324"
+}

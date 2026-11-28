@@ -1,0 +1,22 @@
+{
+  "task": "F0.1",
+  "gate": "mypy",
+  "command": "uv run mypy packages apps/api",
+  "started_at": "2026-11-28T13:35:10.621Z",
+  "observed_at": "2026-11-28T13:35:15.528Z",
+  "exit_code": 0,
+  "signal": null,
+  "stdout": "Success: no issues found in 3 source files\r\n",
+  "stderr": "",
+  "revision": {
+    "commit": "117dbe71d6843b2c021c1725691409389397caa5",
+    "dirty": true
+  },
+  "source_hash": "8eec6c5cee45316d7915cc30528702eafead61f96e932ba451ac3345c370299e",
+  "environment": {
+    "node": "v26.13.1",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "hash": "acc9476adc755710bb1ff7c516ac662a564d449834e2f2637591cbb2de10ca73"
+}

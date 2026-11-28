@@ -1,0 +1,22 @@
+{
+  "task": "F0.1",
+  "gate": "web-typecheck",
+  "command": "npm --prefix apps/web run typecheck",
+  "started_at": "2026-11-28T13:35:48.381Z",
+  "observed_at": "2026-11-28T13:35:53.998Z",
+  "exit_code": 0,
+  "signal": null,
+  "stdout": "\n> rankforge-web@0.1.0 typecheck\n> next typegen && tsc --noEmit\n\nGenerating route types...\n✓ Types generated successfully\n",
+  "stderr": "",
+  "revision": {
+    "commit": "117dbe71d6843b2c021c1725691409389397caa5",
+    "dirty": true
+  },
+  "source_hash": "8eec6c5cee45316d7915cc30528702eafead61f96e932ba451ac3345c370299e",
+  "environment": {
+    "node": "v26.13.1",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "hash": "dc70599fccd77b23eab665c92e1f313326c188acbe29121d0b80488f9d5d5d31"
+}

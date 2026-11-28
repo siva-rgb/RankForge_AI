@@ -9,7 +9,7 @@
     "non_goals": [],
     "trust_boundary": "local repository",
     "created_at": "2026-11-27T14:12:16.638Z",
-    "updated_at": "2026-11-28T12:19:53.525Z"
+    "updated_at": "2026-11-28T13:41:45.895Z"
   },
   "policy": {
     "ponytail": "full",
@@ -25,7 +25,7 @@
   "lifecycle": {
     "phase": "build",
     "status": "active",
-    "active_task": "F0.1",
+    "active_task": "F0.2",
     "blocker": null,
     "next_action": "Run the task pre-flight. Long-running: run all of this task's gates in one call from Git Bash with 'genesis gate . <task> --timeout 1800000'."
   },
@@ -378,7 +378,7 @@
     {
       "id": "F0.1",
       "outcome": "Monorepo skeleton per TDD §9 (README stubs for services, packages, exam_packs, subject_families, evals, deploy); FastAPI and Next.js skeletons with one smoke test each; ruff, mypy, eslint (called directly), tsc and tests in GitHub Actions; caches configured outside the repo; .dockerignore excludes data/ and corpus/; API and web images built and pushed by CI for HEAD; .gitattributes forces LF (* text=auto eol=lf); next-env.d.ts committed and tsconfig incremental=false; pyproject registers all pytest markers with --strict-markers; both Dockerfiles use the repo root as build context (filtered by .dockerignore); packages/core/__init__.py stub so mypy packages has a file to check",
-      "state": "active",
+      "state": "done",
       "risk": "low",
       "owner": null,
       "scope": [
@@ -410,85 +410,145 @@
           "id": "ruff",
           "command": "uv run ruff check .",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "path": ".genesis/evidence/F0.1-ruff.json",
+            "source_hash": "8eec6c5cee45316d7915cc30528702eafead61f96e932ba451ac3345c370299e",
+            "hash": "79ec92cd1c34a023f7f438ad5ef5562626cacd91204a408cdd4db8845609a324",
+            "observed_at": "2026-11-28T13:35:10.329Z"
+          }
         },
         {
           "id": "mypy",
           "command": "uv run mypy packages apps/api",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "path": ".genesis/evidence/F0.1-mypy.json",
+            "source_hash": "8eec6c5cee45316d7915cc30528702eafead61f96e932ba451ac3345c370299e",
+            "hash": "acc9476adc755710bb1ff7c516ac662a564d449834e2f2637591cbb2de10ca73",
+            "observed_at": "2026-11-28T13:35:15.528Z"
+          }
         },
         {
           "id": "py-smoke",
           "command": "uv run pytest -q -p no:cacheprovider tests/smoke",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "path": ".genesis/evidence/F0.1-py-smoke.json",
+            "source_hash": "8eec6c5cee45316d7915cc30528702eafead61f96e932ba451ac3345c370299e",
+            "hash": "867255b4a6b8611f7dc4f86768b1c7fa9694f7fb1c82aa1d441432856abcd6a4",
+            "observed_at": "2026-11-28T13:35:21.472Z"
+          }
         },
         {
           "id": "web-lint",
           "command": "npm --prefix apps/web run lint",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "path": ".genesis/evidence/F0.1-web-lint.json",
+            "source_hash": "8eec6c5cee45316d7915cc30528702eafead61f96e932ba451ac3345c370299e",
+            "hash": "cd5fdf7632ff41471801088847e7e4c6318435663dac3f5d622770cd2b2287d8",
+            "observed_at": "2026-11-28T13:35:48.265Z"
+          }
         },
         {
           "id": "web-typecheck",
           "command": "npm --prefix apps/web run typecheck",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "path": ".genesis/evidence/F0.1-web-typecheck.json",
+            "source_hash": "8eec6c5cee45316d7915cc30528702eafead61f96e932ba451ac3345c370299e",
+            "hash": "dc70599fccd77b23eab665c92e1f313326c188acbe29121d0b80488f9d5d5d31",
+            "observed_at": "2026-11-28T13:35:53.998Z"
+          }
         },
         {
           "id": "web-build",
           "command": "npm --prefix apps/web run build",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "path": ".genesis/evidence/F0.1-web-build.json",
+            "source_hash": "8eec6c5cee45316d7915cc30528702eafead61f96e932ba451ac3345c370299e",
+            "hash": "ea3c03e50ddc9110eb3b1a854c9d01b52b65c3ec2eea71d2b6c6587f2fe1c2b3",
+            "observed_at": "2026-11-28T13:36:04.662Z"
+          }
         },
         {
           "id": "dockerignore",
           "command": "bash -c \"grep -qx data/ .dockerignore && grep -qx corpus/ .dockerignore\"",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "path": ".genesis/evidence/F0.1-dockerignore.json",
+            "source_hash": "8eec6c5cee45316d7915cc30528702eafead61f96e932ba451ac3345c370299e",
+            "hash": "467e7482bd8441a63b3780ca30aff3b8de27ed5bc25ff73dad60c620fcd752d9",
+            "observed_at": "2026-11-28T13:36:04.876Z"
+          }
         },
         {
           "id": "api-image",
           "command": "docker build -f apps/api/Dockerfile -t rankforge-api:gate .",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "path": ".genesis/evidence/F0.1-api-image.json",
+            "source_hash": "8eec6c5cee45316d7915cc30528702eafead61f96e932ba451ac3345c370299e",
+            "hash": "9148010901c61026837734cde4ac821f26612285a761c86c4b0868ca9e52b071",
+            "observed_at": "2026-11-28T13:36:08.987Z"
+          }
         },
         {
           "id": "web-image",
           "command": "docker build -f apps/web/Dockerfile -t rankforge-web:gate .",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "path": ".genesis/evidence/F0.1-web-image.json",
+            "source_hash": "8eec6c5cee45316d7915cc30528702eafead61f96e932ba451ac3345c370299e",
+            "hash": "44cb26d77252ea9dd732e1078592329cb3612182833c2243a3609387df2961cc",
+            "observed_at": "2026-11-28T13:36:11.554Z"
+          }
         },
         {
           "id": "ci-green",
           "command": "bash scripts/ci-green.sh ci.yml --require-head --require-job push-images",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "path": ".genesis/evidence/F0.1-ci-green.json",
+            "source_hash": "8eec6c5cee45316d7915cc30528702eafead61f96e932ba451ac3345c370299e",
+            "hash": "a337b53b214ac6e4c7c2ca6a4fc7b20df616a36fe8f1fa363f64700134bfe98b",
+            "observed_at": "2026-11-28T13:36:20.199Z"
+          }
         },
         {
           "id": "gitattributes",
           "command": "bash -c \"grep -q 'eol=lf' .gitattributes\"",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "path": ".genesis/evidence/F0.1-gitattributes.json",
+            "source_hash": "8eec6c5cee45316d7915cc30528702eafead61f96e932ba451ac3345c370299e",
+            "hash": "b07a298e6270dd4e8a26945235a13a5b23b783b088ba3eca6132c30ef5320f5f",
+            "observed_at": "2026-11-28T13:36:20.306Z"
+          }
         },
         {
           "id": "clean-tree",
           "command": "bash scripts/doctor.sh --clean-tree",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "path": ".genesis/evidence/F0.1-clean-tree.json",
+            "source_hash": "8eec6c5cee45316d7915cc30528702eafead61f96e932ba451ac3345c370299e",
+            "hash": "89b1a517769a1fc3c6c354901c079d40bef272ab1187e1572cfc442e168ace35",
+            "observed_at": "2026-11-28T13:36:20.481Z"
+          }
         }
       ],
       "next_action": "Run the task pre-flight. Long-running: run all of this task's gates in one call from Git Bash with 'genesis gate . <task> --timeout 1800000'.",
@@ -499,12 +559,12 @@
       "failures": [],
       "limitations": [],
       "created_at": "2026-11-27T18:18:07.880Z",
-      "updated_at": "2026-11-27T18:36:09.431Z"
+      "updated_at": "2026-11-28T13:41:45.877Z"
     },
     {
       "id": "F0.2",
       "outcome": "Local dev: k3d cluster + Tilt using the same app Helm chart as production; heavy components switchable in values; works on a 16 GB laptop; deploy/local/up.sh creates the k3d cluster from deploy/local/k3d.yaml if missing, then runs tilt ci (and can tear down)",
-      "state": "queued",
+      "state": "active",
       "risk": "low",
       "owner": null,
       "scope": [

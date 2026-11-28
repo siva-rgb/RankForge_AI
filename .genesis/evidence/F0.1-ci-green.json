@@ -1,0 +1,22 @@
+{
+  "task": "F0.1",
+  "gate": "ci-green",
+  "command": "bash scripts/ci-green.sh ci.yml --require-head --require-job push-images",
+  "started_at": "2026-11-28T13:36:11.640Z",
+  "observed_at": "2026-11-28T13:36:20.199Z",
+  "exit_code": 0,
+  "signal": null,
+  "stdout": "ci-green: run 46149996449 for 117dbe7: completed/success\nci-green: job 'push-images' ok (2)\nci-green: ok\n",
+  "stderr": "",
+  "revision": {
+    "commit": "117dbe71d6843b2c021c1725691409389397caa5",
+    "dirty": true
+  },
+  "source_hash": "8eec6c5cee45316d7915cc30528702eafead61f96e932ba451ac3345c370299e",
+  "environment": {
+    "node": "v26.13.1",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "hash": "a337b53b214ac6e4c7c2ca6a4fc7b20df616a36fe8f1fa363f64700134bfe98b"
+}

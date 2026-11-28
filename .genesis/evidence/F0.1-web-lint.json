@@ -1,0 +1,22 @@
+{
+  "task": "F0.1",
+  "gate": "web-lint",
+  "command": "npm --prefix apps/web run lint",
+  "started_at": "2026-11-28T13:35:21.649Z",
+  "observed_at": "2026-11-28T13:35:48.265Z",
+  "exit_code": 0,
+  "signal": null,
+  "stdout": "\n> rankforge-web@0.1.0 lint\n> eslint .\n\n",
+  "stderr": "",
+  "revision": {
+    "commit": "117dbe71d6843b2c021c1725691409389397caa5",
+    "dirty": true
+  },
+  "source_hash": "8eec6c5cee45316d7915cc30528702eafead61f96e932ba451ac3345c370299e",
+  "environment": {
+    "node": "v26.13.1",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "hash": "cd5fdf7632ff41471801088847e7e4c6318435663dac3f5d622770cd2b2287d8"
+}

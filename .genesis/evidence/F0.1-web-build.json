@@ -1,0 +1,22 @@
+{
+  "task": "F0.1",
+  "gate": "web-build",
+  "command": "npm --prefix apps/web run build",
+  "started_at": "2026-11-28T13:35:54.089Z",
+  "observed_at": "2026-11-28T13:36:04.662Z",
+  "exit_code": 0,
+  "signal": null,
+  "stdout": "\n> rankforge-web@0.1.0 build\n> next build\n\n▲ Next.js 16.4.6 (Turbopack)\n✓ Running next.config.ts took 38ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.3s\n  Running TypeScript ...\n  Finished TypeScript in 2.2s ...\n  Collecting page data using 4 workers ...\n  Generating static pages using 4 workers (0/3) ...\n✓ Generating static pages using 4 workers (3/3) in 704ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content\n\n",
+  "stderr": "",
+  "revision": {
+    "commit": "117dbe71d6843b2c021c1725691409389397caa5",
+    "dirty": true
+  },
+  "source_hash": "8eec6c5cee45316d7915cc30528702eafead61f96e932ba451ac3345c370299e",
+  "environment": {
+    "node": "v26.13.1",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "hash": "ea3c03e50ddc9110eb3b1a854c9d01b52b65c3ec2eea71d2b6c6587f2fe1c2b3"
+}

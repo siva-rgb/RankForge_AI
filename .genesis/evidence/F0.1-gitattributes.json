@@ -1,0 +1,22 @@
+{
+  "task": "F0.1",
+  "gate": "gitattributes",
+  "command": "bash -c \"grep -q 'eol=lf' .gitattributes\"",
+  "started_at": "2026-11-28T13:36:20.259Z",
+  "observed_at": "2026-11-28T13:36:20.306Z",
+  "exit_code": 0,
+  "signal": null,
+  "stdout": "",
+  "stderr": "",
+  "revision": {
+    "commit": "117dbe71d6843b2c021c1725691409389397caa5",
+    "dirty": true
+  },
+  "source_hash": "8eec6c5cee45316d7915cc30528702eafead61f96e932ba451ac3345c370299e",
+  "environment": {
+    "node": "v26.13.1",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "hash": "b07a298e6270dd4e8a26945235a13a5b23b783b088ba3eca6132c30ef5320f5f"
+}

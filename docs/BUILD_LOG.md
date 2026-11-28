@@ -326,6 +326,18 @@ Its gates include the checks above, both image builds, the `ci-green` check, and
 - The first `git add` picked up `node_modules`, because `.gitignore` didn't list it yet. It was unstaged and the ignore list fixed.
 - gitleaks (the secret scanner) flags two lines of `docs/HLD.md`, in the tech-stack table, as a "generic API key". They are false positives (plain text, no key). The owner must decide how to handle them, because the CI secret scan fails until they do. Claude is not allowed to allow-list scanner findings by itself.
 
+**What the owner ran (Git Bash):**
+
+| Step | Command | Why | Result |
+|---|---|---|---|
+| 1 | `gitleaks git --no-banner --redact -v . \| grep -E "File\|Line\|Fingerprint"` | Look at the two flagged lines before silencing anything | Confirmed false positives |
+| 2 | Wrote the two fingerprints to `.gitleaksignore` and committed | Allow-list exactly those two findings, nothing else | Commit `117dbe7` |
+| 3 | `git push -u origin docs/design-baseline` | Send the code to GitHub so CI runs on a clean machine | Branch on GitHub |
+| 4 | `gh run watch` | Watch CI | Said "no in progress runs": CI had already **finished**, green in 2m34s. All 5 jobs passed: python, web, secrets-scan, push-images (api), push-images (web) |
+| 5 | `genesis gate . F0.1 --timeout 1800000` | Run all 12 F0.1 checks and record proof | All 12 passed |
+
+**Tip:** `gh run watch` only shows runs that are still going. Use `gh run list` to see finished ones.
+
 ---
 
 ## Glossary

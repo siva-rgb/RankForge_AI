@@ -1,0 +1,22 @@
+{
+  "task": "F0.1",
+  "gate": "api-image",
+  "command": "docker build -f apps/api/Dockerfile -t rankforge-api:gate .",
+  "started_at": "2026-11-28T13:36:04.971Z",
+  "observed_at": "2026-11-28T13:36:08.987Z",
+  "exit_code": 0,
+  "signal": null,
+  "stdout": "",
+  "stderr": "#0 building with \"desktop-linux\" instance using docker driver\n\n#1 [internal] load build definition from Dockerfile\n#1 transferring dockerfile: 657B 0.0s done\n#1 DONE 0.1s\n\n#2 [internal] load metadata for docker.io/library/python:3.12-slim\n#2 ...\n\n#3 [internal] load metadata for ghcr.io/astral-sh/uv:0.13\n#3 DONE 2.2s\n\n#2 [internal] load metadata for docker.io/library/python:3.12-slim\n#2 DONE 2.3s\n\n#4 [internal] load .dockerignore\n#4 transferring context: 341B done\n#4 DONE 0.0s\n\n#5 [internal] load build context\n#5 DONE 0.0s\n\n#6 FROM ghcr.io/astral-sh/uv:0.13@sha256:a3ea1357342c1a4bf9a0c53a3deb1b55379aefa037338d8113d5771efa01774f\n#6 resolve ghcr.io/astral-sh/uv:0.13@sha256:a3ea1357342c1a4bf9a0c53a3deb1b55379aefa037338d8113d5771efa01774f 0.0s done\n#6 DONE 0.0s\n\n#7 [base 1/8] FROM docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016\n#7 resolve docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016\n#7 resolve docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 0.0s done\n#7 DONE 0.1s\n\n#5 [internal] load build context\n#5 transferring context: 443B done\n#5 DONE 0.0s\n\n#8 [base 5/8] RUN uv sync --frozen --no-dev --no-install-project\n#8 CACHED\n\n#9 [base 3/8] WORKDIR /srv\n#9 CACHED\n\n#10 [base 6/8] COPY apps/api/ apps/api/\n#10 CACHED\n\n#11 [base 7/8] COPY packages/ packages/\n#11 CACHED\n\n#12 [base 2/8] COPY --from=ghcr.io/astral-sh/uv:0.13 /uv /usr/local/bin/uv\n#12 CACHED\n\n#13 [base 4/8] COPY pyproject.toml uv.lock ./\n#13 CACHED\n\n#14 [base 8/8] RUN useradd --system --uid 10001 app\n#14 CACHED\n\n#15 exporting to image\n#15 exporting layers done\n#15 exporting manifest sha256:9a0a9a542bdcb94fda9ae70e384dc210d8a47fbbd3b3023bffe0cfea8dd180d9 done\n#15 exporting config sha256:9d908e4926c63125dc0b9ba41a8470333d4586b38df7131c6fed4699dab282f4 done\n#15 exporting attestation manifest sha256:11294514542544907a7f429a2896fd1f699ee1451ad549eb764ee7f1a655b02d 0.0s done\n#15 exporting manifest list sha256:5189dd0ac5d1774e739e6c4b15a4e36fa43c5cb71e221c33620c8bfa3fdb0052\n#15 exporting manifest list sha256:5189dd0ac5d1774e739e6c4b15a4e36fa43c5cb71e221c33620c8bfa3fdb0052 0.0s done\n#15 naming to docker.io/library/rankforge-api:gate done\n#15 unpacking to docker.io/library/rankforge-api:gate done\n#15 DONE 0.2s\n",
+  "revision": {
+    "commit": "117dbe71d6843b2c021c1725691409389397caa5",
+    "dirty": true
+  },
+  "source_hash": "8eec6c5cee45316d7915cc30528702eafead61f96e932ba451ac3345c370299e",
+  "environment": {
+    "node": "v26.13.1",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "hash": "9148010901c61026837734cde4ac821f26612285a761c86c4b0868ca9e52b071"
+}

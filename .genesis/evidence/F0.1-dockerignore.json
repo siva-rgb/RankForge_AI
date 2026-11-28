@@ -1,0 +1,22 @@
+{
+  "task": "F0.1",
+  "gate": "dockerignore",
+  "command": "bash -c \"grep -qx data/ .dockerignore && grep -qx corpus/ .dockerignore\"",
+  "started_at": "2026-11-28T13:36:04.762Z",
+  "observed_at": "2026-11-28T13:36:04.876Z",
+  "exit_code": 0,
+  "signal": null,
+  "stdout": "",
+  "stderr": "",
+  "revision": {
+    "commit": "117dbe71d6843b2c021c1725691409389397caa5",
+    "dirty": true
+  },
+  "source_hash": "8eec6c5cee45316d7915cc30528702eafead61f96e932ba451ac3345c370299e",
+  "environment": {
+    "node": "v26.13.1",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "hash": "467e7482bd8441a63b3780ca30aff3b8de27ed5bc25ff73dad60c620fcd752d9"
+}

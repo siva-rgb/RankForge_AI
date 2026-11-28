@@ -1,0 +1,22 @@
+{
+  "task": "F0.1",
+  "gate": "web-image",
+  "command": "docker build -f apps/web/Dockerfile -t rankforge-web:gate .",
+  "started_at": "2026-11-28T13:36:09.054Z",
+  "observed_at": "2026-11-28T13:36:11.554Z",
+  "exit_code": 0,
+  "signal": null,
+  "stdout": "",
+  "stderr": "#0 building with \"desktop-linux\" instance using docker driver\n\n#1 [internal] load build definition from Dockerfile\n#1 transferring dockerfile: 683B done\n#1 DONE 0.0s\n\n#2 [internal] load metadata for docker.io/library/node:22-alpine\n#2 DONE 1.6s\n\n#3 [internal] load .dockerignore\n#3 transferring context: 341B done\n#3 DONE 0.0s\n\n#4 [deps 1/4] FROM docker.io/library/node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a\n#4 resolve docker.io/library/node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a 0.1s done\n#4 DONE 0.1s\n\n#5 [internal] load build context\n#5 transferring context: 217.60kB 0.0s done\n#5 DONE 0.0s\n\n#6 [deps 4/4] RUN npm ci --no-audit --no-fund\n#6 CACHED\n\n#7 [run 3/4] COPY --from=build /app/.next/standalone ./\n#7 CACHED\n\n#8 [deps 2/4] WORKDIR /app\n#8 CACHED\n\n#9 [deps 3/4] COPY apps/web/package.json apps/web/package-lock.json ./\n#9 CACHED\n\n#10 [build 3/5] COPY --from=deps /app/node_modules ./node_modules\n#10 CACHED\n\n#11 [build 4/5] COPY apps/web/ ./\n#11 CACHED\n\n#12 [build 5/5] RUN npm run build\n#12 CACHED\n\n#13 [run 4/4] COPY --from=build /app/.next/static ./.next/static\n#13 CACHED\n\n#14 exporting to image\n#14 exporting layers done\n#14 exporting manifest sha256:c2c1769622a0e32e2b86a90fc073d82e4a92907143e8d3cba7b18797029c9a7d done\n#14 exporting config sha256:93a99d06c39023ae95eaa6f3d6fef4cb475ef43520e66091c7e12db92c697285 done\n#14 exporting attestation manifest sha256:96cd337d9640bbb21d11dc81212456f6b48d1ce6c2157f8ae64356032276c783 0.0s done\n#14 exporting manifest list sha256:3bb1e8103ca5f3ea973321f173f6e56a85cdf586d588ab223651b0961d5b5149 0.0s done\n#14 naming to docker.io/library/rankforge-web:gate\n#14 naming to docker.io/library/rankforge-web:gate done\n#14 unpacking to docker.io/library/rankforge-web:gate 0.0s done\n#14 DONE 0.1s\n",
+  "revision": {
+    "commit": "117dbe71d6843b2c021c1725691409389397caa5",
+    "dirty": true
+  },
+  "source_hash": "8eec6c5cee45316d7915cc30528702eafead61f96e932ba451ac3345c370299e",
+  "environment": {
+    "node": "v26.13.1",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "hash": "44cb26d77252ea9dd732e1078592329cb3612182833c2243a3609387df2961cc"
+}

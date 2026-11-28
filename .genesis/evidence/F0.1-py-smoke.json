@@ -1,0 +1,22 @@
+{
+  "task": "F0.1",
+  "gate": "py-smoke",
+  "command": "uv run pytest -q -p no:cacheprovider tests/smoke",
+  "started_at": "2026-11-28T13:35:15.800Z",
+  "observed_at": "2026-11-28T13:35:21.472Z",
+  "exit_code": 0,
+  "signal": null,
+  "stdout": "..                                                                       [100%]\r\n============================== warnings summary ===============================\r\n.venv\\Lib\\site-packages\\fastapi\\testclient.py:1\r\n  C:\\Users\\Asus\\OneDrive\\Desktop\\Data Analytics\\Project\\RankForge_AI\\.venv\\Lib\\site-packages\\fastapi\\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\r\n    from starlette.testclient import TestClient as TestClient  # noqa\r\n\r\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\r\n2 passed, 1 warning in 1.56s\r\n",
+  "stderr": "",
+  "revision": {
+    "commit": "117dbe71d6843b2c021c1725691409389397caa5",
+    "dirty": true
+  },
+  "source_hash": "8eec6c5cee45316d7915cc30528702eafead61f96e932ba451ac3345c370299e",
+  "environment": {
+    "node": "v26.13.1",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "hash": "867255b4a6b8611f7dc4f86768b1c7fa9694f7fb1c82aa1d441432856abcd6a4"
+}
