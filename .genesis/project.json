@@ -9,7 +9,7 @@
     "non_goals": [],
     "trust_boundary": "local repository",
     "created_at": "2026-11-27T14:12:16.638Z",
-    "updated_at": "2026-11-28T13:41:45.895Z"
+    "updated_at": "2026-11-28T14:52:41.057Z"
   },
   "policy": {
     "ponytail": "full",
@@ -25,9 +25,9 @@
   "lifecycle": {
     "phase": "build",
     "status": "active",
-    "active_task": "F0.2",
+    "active_task": "C-CLOUD",
     "blocker": null,
-    "next_action": "Run the task pre-flight. Long-running: run all of this task's gates in one call from Git Bash with 'genesis gate . <task> --timeout 1800000'."
+    "next_action": "Owner work. Write docs/evidence/c-cloud.md with headings Decision / Date / Evidence location (a pointer to a private store: no contacts, KYC, GSTIN, bank or legal text), then approve owner-signoff. Runs out of band: complete it whenever done with 'genesis task complete . --id <task>'; do not wait for activation."
   },
   "commands": {},
   "workflow": {
@@ -288,6 +288,14 @@
       "status": "accepted",
       "source": "docs/DATA_SOURCES.md; G-11, G-20",
       "recorded_at": "2026-11-27T17:42:08.332Z"
+    },
+    {
+      "id": "DEC-CLOUD-GCP",
+      "title": "Cloud: GCP; staging in a US region, production in asia-south1 (Mumbai)",
+      "text": "Owner decision 2026-11-28 (C-CLOUD). Provider GCP. Production (all real student data, backups, buckets) in asia-south1 Mumbai, satisfying NFR-5 'data stored in India'. Staging in a US region for cost; staging holds synthetic/test data only, never real student PII or restricted corpus copies. India-region checks in F0.5/F0.6 apply to production; staging checks assert the no-real-data rule instead.",
+      "status": "accepted",
+      "source": "owner, conversation 2026-11-28",
+      "recorded_at": "2026-11-28T14:52:27.940Z"
     }
   ],
   "knowledge": [],
@@ -564,7 +572,7 @@
     {
       "id": "F0.2",
       "outcome": "Local dev: k3d cluster + Tilt using the same app Helm chart as production; heavy components switchable in values; works on a 16 GB laptop; deploy/local/up.sh creates the k3d cluster from deploy/local/k3d.yaml if missing, then runs tilt ci (and can tear down)",
-      "state": "active",
+      "state": "done",
       "risk": "low",
       "owner": null,
       "scope": [
@@ -583,15 +591,25 @@
           "id": "tilt-ci",
           "command": "bash deploy/local/up.sh --ci",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "path": ".genesis/evidence/F0.2-tilt-ci.json",
+            "source_hash": "5bde976ecf9004e72ada80202d60e2f29cc2d2dc3b3b08afa8ca2d9cd7c5f981",
+            "hash": "5bab02336f23836ec20e65897bbd7d34f5613dc27b240b889828f56963a62cd0",
+            "observed_at": "2026-11-28T14:35:27.918Z"
+          }
         },
         {
           "id": "clean-tree",
           "command": "bash scripts/doctor.sh --clean-tree",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "path": ".genesis/evidence/F0.2-clean-tree.json",
+            "source_hash": "5bde976ecf9004e72ada80202d60e2f29cc2d2dc3b3b08afa8ca2d9cd7c5f981",
+            "hash": "d78f16a54972e3c04d62ed690e3ceaf5d329066e794ca703b22d914eb2b68463",
+            "observed_at": "2026-11-28T14:35:28.546Z"
+          }
         }
       ],
       "next_action": "Run the task pre-flight. Long-running: run all of this task's gates in one call from Git Bash with 'genesis gate . <task> --timeout 1800000'.",
@@ -600,12 +618,12 @@
       "failures": [],
       "limitations": [],
       "created_at": "2026-11-27T18:18:08.060Z",
-      "updated_at": "2026-11-27T18:35:34.388Z"
+      "updated_at": "2026-11-28T14:37:45.271Z"
     },
     {
       "id": "C-CLOUD",
       "outcome": "Owner: choose the staging/production provider with an India region (mandatory: SPEC NFR-5 requires data stored in India), open accounts, apply credits; record the choice",
-      "state": "queued",
+      "state": "active",
       "risk": "low",
       "owner": null,
       "scope": [
@@ -636,11 +654,13 @@
       ],
       "next_action": "Owner work. Write docs/evidence/c-cloud.md with headings Decision / Date / Evidence location (a pointer to a private store: no contacts, KYC, GSTIN, bank or legal text), then approve owner-signoff. Runs out of band: complete it whenever done with 'genesis task complete . --id <task>'; do not wait for activation.",
       "blocker": null,
-      "notes": [],
+      "notes": [
+        "DEC-CLOUD-GCP: India-region check applies to production (asia-south1); staging is US and holds synthetic data only."
+      ],
       "failures": [],
       "limitations": [],
       "created_at": "2026-11-27T18:18:08.212Z",
-      "updated_at": "2026-11-27T18:36:09.431Z"
+      "updated_at": "2026-11-28T14:52:40.557Z"
     },
     {
       "id": "F0.3",
@@ -702,11 +722,13 @@
       ],
       "next_action": "Long-running gate: run with 'genesis gate . <task> --timeout 1800000'.",
       "blocker": null,
-      "notes": [],
+      "notes": [
+        "DEC-CLOUD-GCP: India-region check applies to production (asia-south1); staging is US and holds synthetic data only."
+      ],
       "failures": [],
       "limitations": [],
       "created_at": "2026-11-27T18:18:08.368Z",
-      "updated_at": "2026-11-27T18:25:19.043Z"
+      "updated_at": "2026-11-28T14:52:40.717Z"
     },
     {
       "id": "C-BRAND",
@@ -910,11 +932,13 @@
       ],
       "next_action": "Run the task pre-flight.",
       "blocker": null,
-      "notes": [],
+      "notes": [
+        "DEC-CLOUD-GCP: India-region check applies to production (asia-south1); staging is US and holds synthetic data only."
+      ],
       "failures": [],
       "limitations": [],
       "created_at": "2026-11-27T18:18:09.020Z",
-      "updated_at": "2026-11-27T18:25:19.043Z"
+      "updated_at": "2026-11-28T14:52:41.056Z"
     },
     {
       "id": "F0.5",
@@ -970,11 +994,13 @@
       ],
       "next_action": "Run the task pre-flight. Long-running: run all of this task's gates in one call from Git Bash with 'genesis gate . <task> --timeout 1800000'.",
       "blocker": null,
-      "notes": [],
+      "notes": [
+        "DEC-CLOUD-GCP: India-region check applies to production (asia-south1); staging is US and holds synthetic data only."
+      ],
       "failures": [],
       "limitations": [],
       "created_at": "2026-11-27T18:18:09.186Z",
-      "updated_at": "2026-11-27T18:25:19.043Z"
+      "updated_at": "2026-11-28T14:52:40.881Z"
     },
     {
       "id": "F0.8",

@@ -10,11 +10,11 @@ Load the official Ponytail skill at `full`. Verify repository state and baseline
 - mode/profile: init / prototype
 - workflow: new-product / build
 - phase/status: build / active
-- active task: F0.2 — Local dev: k3d cluster + Tilt using the same app Helm chart as production; heavy components switchable in values; works on a 16 GB laptop; deploy/local/up.sh creates the k3d cluster from deploy/local/k3d.yaml if missing, then runs tilt ci (and can tear down)
+- active task: C-CLOUD — Owner: choose the staging/production provider with an India region (mandatory: SPEC NFR-5 requires data stored in India), open accounts, apply credits; record the choice
 - owner: unassigned
 - blocker: none
-- next action: Run the task pre-flight. Long-running: run all of this task's gates in one call from Git Bash with 'genesis gate . <task> --timeout 1800000'.
-- source hash: 8eec6c5cee45316d7915cc30528702eafead61f96e932ba451ac3345c370299e
+- next action: Owner work. Write docs/evidence/c-cloud.md with headings Decision / Date / Evidence location (a pointer to a private store: no contacts, KYC, GSTIN, bank or legal text), then approve owner-signoff. Runs out of band: complete it whenever done with 'genesis task complete . --id <task>'; do not wait for activation.
+- source hash: 5bde976ecf9004e72ada80202d60e2f29cc2d2dc3b3b08afa8ca2d9cd7c5f981
 - phase instruction: Implement only the active task and prove it against current sources.
 - specification: SPEC.md / approved
 - requirements: AC-1, AC-10, AC-11, AC-12, AC-13, AC-14, AC-15, AC-16, AC-17, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-8, AC-9, FR-1, FR-10, FR-11, FR-12, FR-13, FR-14, FR-15, FR-16, FR-17, FR-18, FR-19, FR-2, FR-20, FR-21, FR-22, FR-23, FR-24, FR-25, FR-26, FR-27, FR-28, FR-29, FR-3, FR-30, FR-31, FR-32, FR-33, FR-4, FR-5, FR-6, FR-7, FR-8, FR-9, NFR-1, NFR-10, NFR-11, NFR-2, NFR-3, NFR-4, NFR-5, NFR-6, NFR-7, NFR-8, NFR-9
@@ -24,17 +24,18 @@ Load the official Ponytail skill at `full`. Verify repository state and baseline
 - SPEC-1: Produce an approved, implementation-ready product specification · proof: independent-review:pass
 - F0.0: Dev toolchain pinned and verifiable: uv (Python 3.12), Node LTS, Docker, kubectl, helm, k3d, tilt, terraform, k6, gitleaks, gh. scripts/doctor.sh works on Windows, macOS, Linux and CI; on Windows only (uname -s MINGW*/MSYS*/CYGWIN*, or OS=Windows_NT) it fails unless run under Git Bash ($MSYSTEM set) and unless tool caches/state (ruff, mypy, pytest, TF_DATA_DIR) live outside the repo. scripts/check-evidence.sh validates owner evidence notes (required headings, no PII/KYC/legal text); doctor.sh --clean-tree fails if any untracked or ignored file exists that Genesis would hash (outside data/, corpus/, node_modules, .venv, .next, dist, build, caches) · proof: .genesis/evidence/F0.0-doctor.json, .genesis/evidence/F0.0-evidence-checker.json
 - F0.1: Monorepo skeleton per TDD §9 (README stubs for services, packages, exam_packs, subject_families, evals, deploy); FastAPI and Next.js skeletons with one smoke test each; ruff, mypy, eslint (called directly), tsc and tests in GitHub Actions; caches configured outside the repo; .dockerignore excludes data/ and corpus/; API and web images built and pushed by CI for HEAD; .gitattributes forces LF (* text=auto eol=lf); next-env.d.ts committed and tsconfig incremental=false; pyproject registers all pytest markers with --strict-markers; both Dockerfiles use the repo root as build context (filtered by .dockerignore); packages/core/__init__.py stub so mypy packages has a file to check · proof: .genesis/evidence/F0.1-ruff.json, .genesis/evidence/F0.1-mypy.json, .genesis/evidence/F0.1-py-smoke.json, .genesis/evidence/F0.1-web-lint.json, .genesis/evidence/F0.1-web-typecheck.json, .genesis/evidence/F0.1-web-build.json, .genesis/evidence/F0.1-dockerignore.json, .genesis/evidence/F0.1-api-image.json, .genesis/evidence/F0.1-web-image.json, .genesis/evidence/F0.1-ci-green.json, .genesis/evidence/F0.1-gitattributes.json, .genesis/evidence/F0.1-clean-tree.json
+- F0.2: Local dev: k3d cluster + Tilt using the same app Helm chart as production; heavy components switchable in values; works on a 16 GB laptop; deploy/local/up.sh creates the k3d cluster from deploy/local/k3d.yaml if missing, then runs tilt ci (and can tear down) · proof: .genesis/evidence/F0.2-tilt-ci.json, .genesis/evidence/F0.2-clean-tree.json
 
 ## Active evidence and failures
 
-- gates: tilt-ci:pending, clean-tree:pending
+- gates: evidence:pending, owner-signoff:pending
 - failures: none recorded
 - limitations: none recorded
-- notes: none recorded
+- notes: DEC-CLOUD-GCP: India-region check applies to production (asia-south1); staging is US and holds synthetic data only.
 
 ## Binding context
 
-- decisions: DECISION-42389fd3: JEE Main first, multi-exam by design, DECISION-5fa211fd: Per-exam cost-recovery pricing as config, DECISION-0a46de34: Two engineers, vertical slices, production-grade from S0, DECISION-32171ab1: Cloud-agnostic means portable building blocks, DECISION-739554f4: Verifier registry and Blind Solver, DECISION-ec5993b1: Staged learner model Elo then IRT then BKT, DECISION-07dea89d: Content licence-tier policy
+- decisions: DECISION-42389fd3: JEE Main first, multi-exam by design, DECISION-5fa211fd: Per-exam cost-recovery pricing as config, DECISION-0a46de34: Two engineers, vertical slices, production-grade from S0, DECISION-32171ab1: Cloud-agnostic means portable building blocks, DECISION-739554f4: Verifier registry and Blind Solver, DECISION-ec5993b1: Staged learner model Elo then IRT then BKT, DECISION-07dea89d: Content licence-tier policy, DEC-CLOUD-GCP: Cloud: GCP; staging in a US region, production in asia-south1 (Mumbai)
 - invariants: INVARIANT-b26e2448: On Windows, Genesis gates must be run from Git Bash: from PowerShell, cmd.exe resolves bash to the WSL launcher and every bash gate fails. scripts/doctor.sh asserts MSYSTEM on Windows only; macOS, Linux and CI need no special shell.; INVARIANT-a3c57567: Gates must leave no files in the working tree (caches, TF_DATA_DIR, logs and ephemeral state live outside the repo), because any file change makes earlier gate proofs stale. Run all of a task's gates in one genesis gate call after the last edit, and approve independent-review last.; INVARIANT-bbbe01c6: An independent-review gate is approved only by someone other than the task's author (approver != author). Genesis cannot enforce this while task owner is null, so it is a working rule.
 - assumptions: ASSUMPTION-e19bd228: SME review capacity is supplied through the owner's personal contacts and is not a blocker for now (D-8). [open]; ASSUMPTION-8d6c73c3: Fine-tuning thresholds (indicative 30-50k approved items) are tentative and decided at implementation (D-9). [open]; ASSUMPTION-35b00d1e: AC-17 (NTA bulletin pattern re-check) blocks launch, as the approved SPEC says ('applied before launch'): task L depends on FL.5. If the bulletin lands after mid-Nov 2027, launch slips. Owner to confirm, or amend SPEC AC-17 to allow a post-launch patch. [open]
 - knowledge: none recorded

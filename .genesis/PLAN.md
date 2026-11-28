@@ -26,7 +26,7 @@
 
 ### F0.2 — Local dev: k3d cluster + Tilt using the same app Helm chart as production; heavy components switchable in values; works on a 16 GB laptop; deploy/local/up.sh creates the k3d cluster from deploy/local/k3d.yaml if missing, then runs tilt ci (and can tear down)
 
-- state/risk: active / low
+- state/risk: done / low
 - requirements: NFR-10
 - scope: deploy/local/, deploy/helm/app/, Tiltfile
 - gates: tilt-ci: bash deploy/local/up.sh --ci, clean-tree: bash scripts/doctor.sh --clean-tree
@@ -34,7 +34,7 @@
 
 ### C-CLOUD — Owner: choose the staging/production provider with an India region (mandatory: SPEC NFR-5 requires data stored in India), open accounts, apply credits; record the choice
 
-- state/risk: queued / low
+- state/risk: active / low
 - requirements: NFR-10, NFR-5
 - scope: docs/evidence/c-cloud.md
 - gates: evidence: bash scripts/check-evidence.sh docs/evidence/c-cloud.md, owner-signoff: pending

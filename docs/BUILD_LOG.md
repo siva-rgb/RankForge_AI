@@ -362,6 +362,19 @@ Its gates include the checks above, both image builds, the `ci-green` check, and
 
 **Result:** `bash deploy/local/up.sh --ci` printed "SUCCESS. All workloads are healthy" and `up.sh: ok`. The API and the web page respond at `http://rankforge.localhost:8080`. The first run takes about 5 minutes (downloads and first builds); later runs are much faster.
 
+The owner ran the F0.2 gates and `genesis task complete . --id F0.2`: done.
+
+### C-CLOUD: Cloud provider decision (2026-11-28)
+
+**Owner decision:** Google Cloud (GCP). The owner first asked for a US region. Claude pointed out that the approved spec (NFR-5) requires student data to be stored in India, and that Mumbai is much faster for Indian students (about 20 ms vs about 250 ms). The owner chose:
+
+| Environment | Region | Data allowed |
+|---|---|---|
+| Staging (testing) | US (cheaper) | Synthetic/test data only: never real students, never restricted source copies |
+| Production | asia-south1 (Mumbai) | Real student data, backups, buckets: all stay in India |
+
+**How it's recorded:** Genesis decision `DEC-CLOUD-GCP`, plus notes on tasks C-CLOUD, F0.3, F0.5 and F0.6 (the India-region checks apply to production). The evidence note is `docs/evidence/c-cloud.md`: a pointer only, with no account numbers.
+
 ---
 
 ## Glossary
