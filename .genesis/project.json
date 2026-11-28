@@ -9,7 +9,7 @@
     "non_goals": [],
     "trust_boundary": "local repository",
     "created_at": "2026-11-27T14:12:16.638Z",
-    "updated_at": "2026-11-28T14:52:41.057Z"
+    "updated_at": "2026-11-28T15:16:35.832Z"
   },
   "policy": {
     "ponytail": "full",
@@ -296,6 +296,14 @@
       "status": "accepted",
       "source": "owner, conversation 2026-11-28",
       "recorded_at": "2026-11-28T14:52:27.940Z"
+    },
+    {
+      "id": "DEC-LOCAL-FIRST",
+      "title": "Local-first: no cloud billing until Cloud go-live before closed beta (June 2027)",
+      "text": "Owner decision 2026-11-28. All development and S0/S1/S2 proofs run on the local k3d cluster; no billable GCP resources. Terraform is written and validated but not applied. A one-time Cloud go-live task (target June 2027, before the mid-July closed beta) enables billing, creates staging (US) and production (asia-south1) per DEC-CLOUD-GCP, and re-runs the TLS, network policy, storage, restore, alert, smoke and rollback checks there. Requires a plan reopen and SPEC constraint amendment (D-3/D-4 'production-grade from S0, slices reach production in order' becomes 'production-shaped locally from S0; slices reach production from go-live').",
+      "status": "accepted",
+      "source": "owner, conversation 2026-11-28",
+      "recorded_at": "2026-11-28T15:16:35.832Z"
     }
   ],
   "knowledge": [],
