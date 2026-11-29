@@ -1,0 +1,22 @@
+{
+  "task": "C-BRAND",
+  "gate": "evidence",
+  "command": "bash scripts/check-evidence.sh docs/evidence/c-brand.md",
+  "started_at": "2026-11-29T12:38:24.679Z",
+  "observed_at": "2026-11-29T12:38:25.077Z",
+  "exit_code": 0,
+  "signal": null,
+  "stdout": "ok: docs/evidence/c-brand.md\n",
+  "stderr": "",
+  "revision": {
+    "commit": "e55e7e1b575b14bf582bb6744a3f03ae36afa555",
+    "dirty": false
+  },
+  "source_hash": "db0cd36694262bdd477a66d3b81b4360fb38babff8c11ba2a65d40aec75f237f",
+  "environment": {
+    "node": "v26.13.1",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "hash": "8bea21b845583bb1e527e25c8c4b628d4548bba05e7699b0514aaf096b2b7973"
+}

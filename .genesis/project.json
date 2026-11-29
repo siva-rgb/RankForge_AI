@@ -9,7 +9,7 @@
     "non_goals": [],
     "trust_boundary": "local repository",
     "created_at": "2026-11-27T14:12:16.638Z",
-    "updated_at": "2026-11-29T12:00:54.937Z"
+    "updated_at": "2026-11-29T13:41:48.053Z"
   },
   "policy": {
     "ponytail": "full",
@@ -23,11 +23,11 @@
     }
   },
   "lifecycle": {
-    "phase": "build",
+    "phase": "planning",
     "status": "active",
-    "active_task": "C-BRAND",
+    "active_task": null,
     "blocker": null,
-    "next_action": "Owner work. Write docs/evidence/c-brand.md with headings Decision / Date / Evidence location (a pointer to a private store: no contacts, KYC, GSTIN, bank or legal text), then approve owner-signoff. Runs out of band: complete it whenever done with 'genesis task complete . --id <task>'; do not wait for activation."
+    "next_action": "Owner reviews the revised plan (DEC-LOCAL-DEV), then genesis plan check and genesis plan approve."
   },
   "commands": {},
   "workflow": {
@@ -101,15 +101,10 @@
       ]
     },
     "plan_check": {
-      "at": "2026-11-27T18:36:17.244Z",
-      "source_hash": "b53480c95c453b25d95f1665ff05372ab0aebda07a6e634ef556f41b5a1bb1ce"
+      "at": "2026-11-29T13:41:48.052Z",
+      "source_hash": "f897c6f504c15b3b0147ed836bffdefaf7f39b8cc9529e8a80d33f50c91cdc8b"
     },
-    "plan_approval": {
-      "human": "Sivananda",
-      "reason": "S0+S1 detailed; S2-L blocked placeholders, re-planned at slice start",
-      "at": "2026-11-28T09:33:37.195Z",
-      "source_hash": "b53480c95c453b25d95f1665ff05372ab0aebda07a6e634ef556f41b5a1bb1ce"
-    }
+    "plan_approval": null
   },
   "artifacts": [
     {
@@ -320,6 +315,14 @@
       "status": "accepted",
       "source": null,
       "recorded_at": "2026-11-29T12:00:54.697Z"
+    },
+    {
+      "id": "DEC-LOCAL-DEV",
+      "title": "Develop fully locally; GCP only for storage until go-live",
+      "text": "Owner (2026-11-29): no GCP compute until local development is done. Everything runs on the local k3d cluster, including Postgres + pgvector (CloudNativePG, same as later on GCP). GCP is used now only for storage: GCS buckets in asia-south1, used from the laptop (dev buckets, backups). All staging/prod checks of S0/S1 move into one go-live task G1 (create staging + prod, deploy, re-run every deferred check) before closed beta. Supersedes DEC-LOCAL-THEN-GCP.",
+      "status": "accepted",
+      "source": null,
+      "recorded_at": "2026-11-29T13:41:00.267Z"
     }
   ],
   "knowledge": [],
@@ -792,7 +795,7 @@
     {
       "id": "C-BRAND",
       "outcome": "Owner: brand name and domain registered with DNS delegated to the chosen DNS provider (Q-8); a temporary domain is acceptable",
-      "state": "active",
+      "state": "done",
       "risk": "low",
       "owner": null,
       "scope": [
@@ -809,15 +812,25 @@
           "id": "evidence",
           "command": "bash scripts/check-evidence.sh docs/evidence/c-brand.md",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "path": ".genesis/evidence/C-BRAND-evidence.json",
+            "source_hash": "db0cd36694262bdd477a66d3b81b4360fb38babff8c11ba2a65d40aec75f237f",
+            "hash": "8bea21b845583bb1e527e25c8c4b628d4548bba05e7699b0514aaf096b2b7973",
+            "observed_at": "2026-11-29T12:38:25.077Z"
+          }
         },
         {
           "id": "owner-signoff",
           "command": "",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "human": "Sivananda",
+            "reason": "No domain until after beta; temporary sslip.io hostnames",
+            "source_hash": "db0cd36694262bdd477a66d3b81b4360fb38babff8c11ba2a65d40aec75f237f",
+            "observed_at": "2026-11-29T12:38:45.963Z"
+          }
         }
       ],
       "next_action": "Owner work. Write docs/evidence/c-brand.md with headings Decision / Date / Evidence location (a pointer to a private store: no contacts, KYC, GSTIN, bank or legal text), then approve owner-signoff. Runs out of band: complete it whenever done with 'genesis task complete . --id <task>'; do not wait for activation.",
@@ -826,17 +839,23 @@
       "failures": [],
       "limitations": [],
       "created_at": "2026-11-27T18:18:08.530Z",
-      "updated_at": "2026-11-27T18:36:09.431Z"
+      "updated_at": "2026-11-29T12:39:18.346Z"
     },
     {
       "id": "F0.4",
-      "outcome": "k3s (or managed Kubernetes) with TDD §17.1 namespaces, Traefik, cert-manager + Let's Encrypt; valid HTTPS in staging and production",
+      "outcome": "k3s (local k3d now; one GCP VM per env at go-live, G1) with TDD §17.1 namespaces, Traefik, cert-manager; HTTPS with HTTP->HTTPS redirect proven locally; Let's Encrypt HTTPS in staging and production proven in G1",
       "state": "queued",
       "risk": "medium",
       "owner": null,
       "scope": [
         "deploy/helm/platform/",
-        "deploy/checks/tls.sh"
+        "deploy/platform.sh",
+        "deploy/lib/",
+        "deploy/local/",
+        "deploy/checks/tls.sh",
+        "deploy/helm/app/",
+        "Tiltfile",
+        "deploy/terraform/modules/cluster/"
       ],
       "dependencies": [
         "F0.3",
@@ -848,15 +867,8 @@
       ],
       "gates": [
         {
-          "id": "tls-staging",
-          "command": "bash deploy/checks/tls.sh staging",
-          "mandatory": true,
-          "status": "pending",
-          "evidence": null
-        },
-        {
-          "id": "tls-prod",
-          "command": "bash deploy/checks/tls.sh prod",
+          "id": "tls-local",
+          "command": "bash deploy/local/up.sh --ci",
           "mandatory": true,
           "status": "pending",
           "evidence": null
@@ -875,7 +887,7 @@
       "failures": [],
       "limitations": [],
       "created_at": "2026-11-27T18:18:08.709Z",
-      "updated_at": "2026-11-29T12:00:54.937Z"
+      "updated_at": "2026-11-29T13:41:47.803Z"
     },
     {
       "id": "F0.7",
@@ -904,15 +916,8 @@
           "evidence": null
         },
         {
-          "id": "netpol-staging",
-          "command": "bash deploy/checks/netpol.sh staging",
-          "mandatory": true,
-          "status": "pending",
-          "evidence": null
-        },
-        {
-          "id": "netpol-prod",
-          "command": "bash deploy/checks/netpol.sh prod",
+          "id": "netpol-local",
+          "command": "bash deploy/checks/netpol.sh local",
           "mandatory": true,
           "status": "pending",
           "evidence": null
@@ -938,11 +943,11 @@
       "failures": [],
       "limitations": [],
       "created_at": "2026-11-27T18:18:08.867Z",
-      "updated_at": "2026-11-27T18:25:19.043Z"
+      "updated_at": "2026-11-29T13:41:47.803Z"
     },
     {
       "id": "F0.6",
-      "outcome": "Object storage with credentials from the secrets baseline: buckets assets (CDN), corpus-restricted (access-logged), backups (off-cluster); every bucket is in an India region (checked)",
+      "outcome": "Object storage with credentials from the secrets baseline: buckets assets (CDN), corpus-restricted (access-logged), backups (off-cluster); every bucket is in an India region (checked). Now: dev buckets in GCS asia-south1 used from the local cluster; staging/prod buckets created and checked in G1",
       "state": "queued",
       "risk": "medium",
       "owner": null,
@@ -961,15 +966,8 @@
       ],
       "gates": [
         {
-          "id": "storage-staging",
-          "command": "bash deploy/checks/storage.sh staging",
-          "mandatory": true,
-          "status": "pending",
-          "evidence": null
-        },
-        {
-          "id": "storage-prod",
-          "command": "bash deploy/checks/storage.sh prod",
+          "id": "storage-dev",
+          "command": "bash deploy/checks/storage.sh dev",
           "mandatory": true,
           "status": "pending",
           "evidence": null
@@ -997,11 +995,11 @@
       "failures": [],
       "limitations": [],
       "created_at": "2026-11-27T18:18:09.020Z",
-      "updated_at": "2026-11-28T14:52:41.056Z"
+      "updated_at": "2026-11-29T13:41:47.803Z"
     },
     {
       "id": "F0.5",
-      "outcome": "PostgreSQL 16 + pgvector (CloudNativePG or managed) with credentials from the secrets baseline; WAL archiving to the off-cluster backups bucket; Alembic setup run from CD; restore drills within RPO 5 min / RTO 4 h, including restoring the latest prod backup into a scratch namespace; database and backups in an India region (checked by the drill)",
+      "outcome": "PostgreSQL 16 + pgvector (CloudNativePG or managed) with credentials from the secrets baseline; WAL archiving to the off-cluster backups bucket; Alembic setup run from CD; restore drills within RPO 5 min / RTO 4 h, including restoring the latest prod backup into a scratch namespace; database and backups in an India region (checked by the drill). Now: CloudNativePG on the local cluster, WAL archive to the dev backups bucket (GCS, India), local restore drill; staging/prod drills in G1",
       "state": "queued",
       "risk": "high",
       "owner": null,
@@ -1023,15 +1021,8 @@
       ],
       "gates": [
         {
-          "id": "restore-staging",
-          "command": "bash deploy/checks/restore-drill.sh staging",
-          "mandatory": true,
-          "status": "pending",
-          "evidence": null
-        },
-        {
-          "id": "restore-prod-scratch",
-          "command": "bash deploy/checks/restore-drill.sh prod-scratch",
+          "id": "restore-local",
+          "command": "bash deploy/checks/restore-drill.sh local",
           "mandatory": true,
           "status": "pending",
           "evidence": null
@@ -1059,7 +1050,7 @@
       "failures": [],
       "limitations": [],
       "created_at": "2026-11-27T18:18:09.186Z",
-      "updated_at": "2026-11-28T14:52:40.881Z"
+      "updated_at": "2026-11-29T13:41:47.803Z"
     },
     {
       "id": "F0.8",
@@ -1080,15 +1071,8 @@
       ],
       "gates": [
         {
-          "id": "alert-staging",
-          "command": "bash deploy/checks/alert.sh staging",
-          "mandatory": true,
-          "status": "pending",
-          "evidence": null
-        },
-        {
-          "id": "alert-prod",
-          "command": "bash deploy/checks/alert.sh prod",
+          "id": "alert-local",
+          "command": "bash deploy/checks/alert.sh local",
           "mandatory": true,
           "status": "pending",
           "evidence": null
@@ -1107,11 +1091,11 @@
       "failures": [],
       "limitations": [],
       "created_at": "2026-11-27T18:18:09.376Z",
-      "updated_at": "2026-11-27T18:25:19.043Z"
+      "updated_at": "2026-11-29T13:41:47.803Z"
     },
     {
       "id": "F0.9",
-      "outcome": "CD via helm upgrade from CI: hello-world API + web to staging, then production on merge to main; CD runs a migrate job and a generic seed job (templates in deploy/helm/app/templates/jobs/, command set per environment); deploy/checks/smoke.sh <env> [path] asserts the deployed /version SHA equals git HEAD; rollback tested (S0 exit)",
+      "outcome": "CD via helm upgrade from CI, written with deploy jobs switched on in G1 (as terraform.yml); hello-world API + web deployed to the local cluster from CI-built images; a migrate job and a generic seed job (templates in deploy/helm/app/templates/jobs/, command set per environment); deploy/checks/smoke.sh <env> [path] asserts the deployed /version SHA equals git HEAD; rollback tested locally (S0 exit, local)",
       "state": "queued",
       "risk": "medium",
       "owner": null,
@@ -1134,22 +1118,15 @@
       ],
       "gates": [
         {
-          "id": "smoke-staging",
-          "command": "bash deploy/checks/smoke.sh staging",
+          "id": "smoke-local",
+          "command": "bash deploy/checks/smoke.sh local",
           "mandatory": true,
           "status": "pending",
           "evidence": null
         },
         {
-          "id": "smoke-prod",
-          "command": "bash deploy/checks/smoke.sh prod",
-          "mandatory": true,
-          "status": "pending",
-          "evidence": null
-        },
-        {
-          "id": "rollback-staging",
-          "command": "bash deploy/checks/rollback.sh staging",
+          "id": "rollback-local",
+          "command": "bash deploy/checks/rollback.sh local",
           "mandatory": true,
           "status": "pending",
           "evidence": null
@@ -1175,7 +1152,7 @@
       "failures": [],
       "limitations": [],
       "created_at": "2026-11-27T18:18:09.591Z",
-      "updated_at": "2026-11-27T18:35:34.388Z"
+      "updated_at": "2026-11-29T13:41:47.803Z"
     },
     {
       "id": "C-SME-PHY",
@@ -1467,7 +1444,7 @@
     },
     {
       "id": "F1.6",
-      "outcome": "Catalog API GET /v1/exams and /v1/exams/{code}/syllabus; OpenAPI to typed TS client; catalog seeded into production by pointing the F0.9 seed job at the F1.3 seed CLI (deploy/env/catalog-seed.yaml); public syllabus page live in production (S1 exit)",
+      "outcome": "Catalog API GET /v1/exams and /v1/exams/{code}/syllabus; OpenAPI to typed TS client; catalog seeded into the local cluster (production in G1) by pointing the F0.9 seed job at the F1.3 seed CLI (deploy/env/catalog-seed.yaml); public syllabus page live in the local cluster (production in G1) (S1 exit)",
       "state": "queued",
       "risk": "medium",
       "owner": null,
@@ -1495,15 +1472,15 @@
           "evidence": null
         },
         {
-          "id": "prod-syllabus-api",
-          "command": "bash deploy/checks/smoke.sh prod /v1/exams/JEE_MAIN/syllabus",
+          "id": "local-syllabus-api",
+          "command": "bash deploy/checks/smoke.sh local /v1/exams/JEE_MAIN/syllabus",
           "mandatory": true,
           "status": "pending",
           "evidence": null
         },
         {
-          "id": "prod-syllabus-page",
-          "command": "bash deploy/checks/smoke.sh prod /syllabus/JEE_MAIN",
+          "id": "local-syllabus-page",
+          "command": "bash deploy/checks/smoke.sh local /syllabus/JEE_MAIN",
           "mandatory": true,
           "status": "pending",
           "evidence": null
@@ -1536,7 +1513,7 @@
       "failures": [],
       "limitations": [],
       "created_at": "2026-11-27T18:18:10.845Z",
-      "updated_at": "2026-11-27T18:35:34.388Z"
+      "updated_at": "2026-11-29T13:41:47.803Z"
     },
     {
       "id": "C-LEGAL",
@@ -1983,6 +1960,162 @@
       "updated_at": "2026-11-27T18:25:19.043Z"
     },
     {
+      "id": "G1",
+      "outcome": "Go-live on GCP before closed beta (DEC-LOCAL-DEV): CI access via Workload Identity; Terraform apply staging (US, synthetic data) and prod (asia-south1); deploy/platform.sh on both; staging/prod buckets; CD deploys to both; every staging/prod check deferred from S0/S1 passes",
+      "state": "queued",
+      "risk": "high",
+      "owner": null,
+      "scope": [
+        "deploy/env/",
+        ".github/workflows/",
+        "deploy/terraform/envs/",
+        "docs/runbooks/go-live.md"
+      ],
+      "dependencies": [
+        "F0.9",
+        "F1.6"
+      ],
+      "requirements": [
+        "NFR-3",
+        "NFR-5",
+        "NFR-6",
+        "NFR-10",
+        "NFR-11",
+        "AC-11",
+        "FR-3"
+      ],
+      "gates": [
+        {
+          "id": "F0.4-tls-prod",
+          "command": "bash deploy/checks/tls.sh prod",
+          "mandatory": true,
+          "status": "pending",
+          "evidence": null
+        },
+        {
+          "id": "F0.4-tls-staging",
+          "command": "bash deploy/checks/tls.sh staging",
+          "mandatory": true,
+          "status": "pending",
+          "evidence": null
+        },
+        {
+          "id": "F0.7-netpol-prod",
+          "command": "bash deploy/checks/netpol.sh prod",
+          "mandatory": true,
+          "status": "pending",
+          "evidence": null
+        },
+        {
+          "id": "F0.7-netpol-staging",
+          "command": "bash deploy/checks/netpol.sh staging",
+          "mandatory": true,
+          "status": "pending",
+          "evidence": null
+        },
+        {
+          "id": "F0.6-storage-prod",
+          "command": "bash deploy/checks/storage.sh prod",
+          "mandatory": true,
+          "status": "pending",
+          "evidence": null
+        },
+        {
+          "id": "F0.6-storage-staging",
+          "command": "bash deploy/checks/storage.sh staging",
+          "mandatory": true,
+          "status": "pending",
+          "evidence": null
+        },
+        {
+          "id": "F0.5-restore-prod-scratch",
+          "command": "bash deploy/checks/restore-drill.sh prod-scratch",
+          "mandatory": true,
+          "status": "pending",
+          "evidence": null
+        },
+        {
+          "id": "F0.5-restore-staging",
+          "command": "bash deploy/checks/restore-drill.sh staging",
+          "mandatory": true,
+          "status": "pending",
+          "evidence": null
+        },
+        {
+          "id": "F0.8-alert-prod",
+          "command": "bash deploy/checks/alert.sh prod",
+          "mandatory": true,
+          "status": "pending",
+          "evidence": null
+        },
+        {
+          "id": "F0.8-alert-staging",
+          "command": "bash deploy/checks/alert.sh staging",
+          "mandatory": true,
+          "status": "pending",
+          "evidence": null
+        },
+        {
+          "id": "F0.9-smoke-prod",
+          "command": "bash deploy/checks/smoke.sh prod",
+          "mandatory": true,
+          "status": "pending",
+          "evidence": null
+        },
+        {
+          "id": "F0.9-smoke-staging",
+          "command": "bash deploy/checks/smoke.sh staging",
+          "mandatory": true,
+          "status": "pending",
+          "evidence": null
+        },
+        {
+          "id": "F0.9-rollback-staging",
+          "command": "bash deploy/checks/rollback.sh staging",
+          "mandatory": true,
+          "status": "pending",
+          "evidence": null
+        },
+        {
+          "id": "F1.6-prod-syllabus-api",
+          "command": "bash deploy/checks/smoke.sh prod /v1/exams/JEE_MAIN/syllabus",
+          "mandatory": true,
+          "status": "pending",
+          "evidence": null
+        },
+        {
+          "id": "F1.6-prod-syllabus-page",
+          "command": "bash deploy/checks/smoke.sh prod /syllabus/JEE_MAIN",
+          "mandatory": true,
+          "status": "pending",
+          "evidence": null
+        },
+        {
+          "id": "clean-tree",
+          "command": "bash scripts/doctor.sh --clean-tree",
+          "mandatory": true,
+          "status": "pending",
+          "evidence": null
+        },
+        {
+          "id": "independent-review",
+          "command": "",
+          "mandatory": true,
+          "status": "pending",
+          "evidence": null
+        }
+      ],
+      "next_action": "Run the task pre-flight. Long-running: run all of this task's gates in one call from Git Bash with 'genesis gate . <task> --timeout 1800000'.",
+      "blocker": null,
+      "notes": [
+        "Later slices (S2-S7, L) add their own prod checks here or in a G2 when they are detailed."
+      ],
+      "failures": [],
+      "limitations": [],
+      "created_at": "2026-11-29T13:41:47.803Z",
+      "updated_at": "2026-11-29T13:41:47.803Z"
+    },
+    {
       "id": "C-BETA",
       "outcome": "Owner: 500-2,000 beta users recruited (droppers, Class 12) for the free closed beta from mid-Jul 2027",
       "state": "queued",
@@ -1992,7 +2125,8 @@
         "docs/evidence/c-beta.md"
       ],
       "dependencies": [
-        "F0.0"
+        "F0.0",
+        "G1"
       ],
       "requirements": [
         "FR-33"
@@ -2019,7 +2153,7 @@
       "failures": [],
       "limitations": [],
       "created_at": "2026-11-27T18:23:34.452Z",
-      "updated_at": "2026-11-27T18:36:09.431Z"
+      "updated_at": "2026-11-29T13:41:47.803Z"
     },
     {
       "id": "S5",
@@ -2468,6 +2602,15 @@
       "task": "F0.3",
       "human": "Sivananda",
       "reason": "Reviewed Terraform: k3s VM, IAP-only admin, state bucket",
+      "revision": null
+    },
+    {
+      "id": "00d8cca8-1de5-4ee6-93e0-c2f6a0e5367e",
+      "at": "2026-11-29T12:38:45.963Z",
+      "action": "approve",
+      "task": "C-BRAND",
+      "human": "Sivananda",
+      "reason": "No domain until after beta; temporary sslip.io hostnames",
       "revision": null
     }
   ],

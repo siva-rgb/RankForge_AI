@@ -8,14 +8,14 @@ Load the official Ponytail skill at `full`. Verify repository state and baseline
 
 - objective: Build RankForge AI, a low-cost, multi-exam AI exam-prep platform whose questions are computationally verified and independently cross-checked, with misconception-specific feedback and adaptive practice; Release 1 is the JEE Main public launch (Oct 2027), and further exams are onboarded through Exam Packs and plugins with no core changes.
 - mode/profile: init / prototype
-- workflow: new-product / build
-- phase/status: build / active
-- active task: C-BRAND — Owner: brand name and domain registered with DNS delegated to the chosen DNS provider (Q-8); a temporary domain is acceptable
+- workflow: new-product / planning
+- phase/status: planning / active
+- active task: none
 - owner: unassigned
 - blocker: none
-- next action: Owner work. Write docs/evidence/c-brand.md with headings Decision / Date / Evidence location (a pointer to a private store: no contacts, KYC, GSTIN, bank or legal text), then approve owner-signoff. Runs out of band: complete it whenever done with 'genesis task complete . --id <task>'; do not wait for activation.
-- source hash: db0cd36694262bdd477a66d3b81b4360fb38babff8c11ba2a65d40aec75f237f
-- phase instruction: Implement only the active task and prove it against current sources.
+- next action: Owner reviews the revised plan (DEC-LOCAL-DEV), then genesis plan check and genesis plan approve.
+- source hash: b331abb3de2371e8709c5d5512bb143a95098ddbedc01927a0513b292637aff1
+- phase instruction: Create requirement-linked implementation tasks with executable gates. Do not write product implementation code.
 - specification: SPEC.md / approved
 - requirements: AC-1, AC-10, AC-11, AC-12, AC-13, AC-14, AC-15, AC-16, AC-17, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-8, AC-9, FR-1, FR-10, FR-11, FR-12, FR-13, FR-14, FR-15, FR-16, FR-17, FR-18, FR-19, FR-2, FR-20, FR-21, FR-22, FR-23, FR-24, FR-25, FR-26, FR-27, FR-28, FR-29, FR-3, FR-30, FR-31, FR-32, FR-33, FR-4, FR-5, FR-6, FR-7, FR-8, FR-9, NFR-1, NFR-10, NFR-11, NFR-2, NFR-3, NFR-4, NFR-5, NFR-6, NFR-7, NFR-8, NFR-9
 
@@ -27,17 +27,15 @@ Load the official Ponytail skill at `full`. Verify repository state and baseline
 - F0.2: Local dev: k3d cluster + Tilt using the same app Helm chart as production; heavy components switchable in values; works on a 16 GB laptop; deploy/local/up.sh creates the k3d cluster from deploy/local/k3d.yaml if missing, then runs tilt ci (and can tear down) · proof: .genesis/evidence/F0.2-tilt-ci.json, .genesis/evidence/F0.2-clean-tree.json
 - C-CLOUD: Owner: choose the staging/production provider with an India region (mandatory: SPEC NFR-5 requires data stored in India), open accounts, apply credits; record the choice · proof: .genesis/evidence/C-CLOUD-evidence.json, owner-signoff:pass
 - F0.3: Terraform: a one-time bootstrap root (local state, documented) creates the encrypted, locked remote-state bucket; env roots staging and prod; one module per provider for cluster/network/DNS; fmt/validate/plan on PR and apply on main after approval; the rebuild check runs only on a throwaway environment, never on staging or prod; ephemeral rebuild keeps its state in the remote backend under a separate key and TF_DATA_DIR outside the repo, so it leaves no files in the working tree; .terraform.lock.hcl committed per root · proof: .genesis/evidence/F0.3-tf-validate.json, .genesis/evidence/F0.3-tf-fmt.json, .genesis/evidence/F0.3-rebuild-ephemeral.json, .genesis/evidence/F0.3-clean-tree.json, independent-review:pass
+- C-BRAND: Owner: brand name and domain registered with DNS delegated to the chosen DNS provider (Q-8); a temporary domain is acceptable · proof: .genesis/evidence/C-BRAND-evidence.json, owner-signoff:pass
 
 ## Active evidence and failures
 
-- gates: evidence:pending, owner-signoff:pending
-- failures: none recorded
-- limitations: none recorded
-- notes: none recorded
+- no active task
 
 ## Binding context
 
-- decisions: DECISION-42389fd3: JEE Main first, multi-exam by design, DECISION-5fa211fd: Per-exam cost-recovery pricing as config, DECISION-0a46de34: Two engineers, vertical slices, production-grade from S0, DECISION-32171ab1: Cloud-agnostic means portable building blocks, DECISION-739554f4: Verifier registry and Blind Solver, DECISION-ec5993b1: Staged learner model Elo then IRT then BKT, DECISION-07dea89d: Content licence-tier policy, DEC-CLOUD-GCP: Cloud: GCP; staging in a US region, production in asia-south1 (Mumbai), DEC-LOCAL-FIRST: Local-first: no cloud billing until Cloud go-live before closed beta (June 2027), DEC-LOCAL-THEN-GCP: Each feature: build and test locally, then promote to GCP (supersedes DEC-LOCAL-FIRST), DEC-TEMP-DOMAIN: Temporary sslip.io hostnames until after beta
+- decisions: DECISION-42389fd3: JEE Main first, multi-exam by design, DECISION-5fa211fd: Per-exam cost-recovery pricing as config, DECISION-0a46de34: Two engineers, vertical slices, production-grade from S0, DECISION-32171ab1: Cloud-agnostic means portable building blocks, DECISION-739554f4: Verifier registry and Blind Solver, DECISION-ec5993b1: Staged learner model Elo then IRT then BKT, DECISION-07dea89d: Content licence-tier policy, DEC-CLOUD-GCP: Cloud: GCP; staging in a US region, production in asia-south1 (Mumbai), DEC-LOCAL-FIRST: Local-first: no cloud billing until Cloud go-live before closed beta (June 2027), DEC-LOCAL-THEN-GCP: Each feature: build and test locally, then promote to GCP (supersedes DEC-LOCAL-FIRST), DEC-TEMP-DOMAIN: Temporary sslip.io hostnames until after beta, DEC-LOCAL-DEV: Develop fully locally; GCP only for storage until go-live
 - invariants: INVARIANT-b26e2448: On Windows, Genesis gates must be run from Git Bash: from PowerShell, cmd.exe resolves bash to the WSL launcher and every bash gate fails. scripts/doctor.sh asserts MSYSTEM on Windows only; macOS, Linux and CI need no special shell.; INVARIANT-a3c57567: Gates must leave no files in the working tree (caches, TF_DATA_DIR, logs and ephemeral state live outside the repo), because any file change makes earlier gate proofs stale. Run all of a task's gates in one genesis gate call after the last edit, and approve independent-review last.; INVARIANT-bbbe01c6: An independent-review gate is approved only by someone other than the task's author (approver != author). Genesis cannot enforce this while task owner is null, so it is a working rule.
 - assumptions: ASSUMPTION-e19bd228: SME review capacity is supplied through the owner's personal contacts and is not a blocker for now (D-8). [open]; ASSUMPTION-8d6c73c3: Fine-tuning thresholds (indicative 30-50k approved items) are tentative and decided at implementation (D-9). [open]; ASSUMPTION-35b00d1e: AC-17 (NTA bulletin pattern re-check) blocks launch, as the approved SPEC says ('applied before launch'): task L depends on FL.5. If the bulletin lands after mid-Nov 2027, launch slips. Owner to confirm, or amend SPEC AC-17 to allow a post-launch patch. [open]
 - knowledge: none recorded

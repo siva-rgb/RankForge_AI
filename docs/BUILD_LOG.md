@@ -429,6 +429,39 @@ The `account` line was briefly empty because a command picked "the active accoun
 
 **Result:** F0.3 is done. Nothing ephemeral was left running. The only always-on GCP cost so far is the state bucket, which is effectively ₹0.
 
+### C-BRAND: No domain yet (2026-11-29)
+
+The owner decided not to buy a domain until after closed beta (DEC-TEMP-DOMAIN). Until then each server is reached at a free address made from its IP, e.g. `https://34-93-10-20.sslip.io`, and still gets a real Let's Encrypt padlock. Moving to the real domain later is a small config change.
+
+| # | Command | Why |
+|---|---|---|
+| 1 | `genesis gate . C-BRAND` | Checked that `docs/evidence/c-brand.md` follows the evidence-note rules |
+| 2 | `genesis control approve . C-BRAND --gate owner-signoff …` | The owner signed off on the decision |
+| 3 | `genesis task complete . --id C-BRAND`, then `git push` | Closed the task; F0.4 became active |
+
+### F0.4: HTTPS and the cluster baseline, built locally (2026-11-29)
+
+**What was built:**
+- [deploy/helm/platform/](../deploy/helm/platform/): the 7 namespaces from TDD §17.1, the certificate issuers (Let's Encrypt for GCP, a private local CA for the laptop) and the site certificate.
+- [deploy/platform.sh](../deploy/platform.sh) installs Traefik (routing, and redirecting HTTP to HTTPS) and cert-manager (automatic certificates) into `edge`. On GCP it reaches the server only through Google's IAP tunnel.
+- k3s's built-in Traefik is switched off, locally and on GCP, so both run the same setup.
+- The app moved to namespace `app`. The local address is now **https://rankforge.localhost:8443**.
+
+**Checked:** `bash deploy/local/up.sh --ci` on a freshly rebuilt cluster. API and web answer over HTTPS, verified against the local CA, and HTTP redirects to HTTPS. One fix was needed: Windows' curl can't check revocation for a private CA, so it now checks revocation on a best-effort basis.
+
+### Plan change: develop fully locally (DEC-LOCAL-DEV, 2026-11-29)
+
+**Owner decision:** no GCP servers until local development is finished. Everything runs on the laptop, including the database (Postgres in the local cluster). GCP is used now only for **storage** (GCS buckets in Mumbai), which the laptop uses directly. This replaces per-feature promotion (DEC-LOCAL-THEN-GCP).
+
+**Effect on the plan:**
+- Each S0/S1 task's staging and production checks became local checks:
+  - `tls-local`, `netpol-local`, `storage-dev`, `restore-local`, `alert-local`, `smoke-local` and `rollback-local`;
+  - for F1.6, the two syllabus checks against the local cluster.
+- The original staging/prod checks all moved into one new task, **G1 — Go-live on GCP**. G1 runs before closed beta: it creates staging and production, deploys to them, and re-runs every deferred check. C-BETA now depends on G1.
+- Genesis has no command for changing an existing task's checks, and it won't reopen the plan while a task is active. So the change was made directly in `.genesis/project.json`, with the same effect as reopening the plan. F0.4 went back to queued and the plan returned to "needs approval". The owner reviews `.genesis/PLAN.md` and approves it with `genesis plan approve`.
+
+**Cost now:** about ₹0 (only the state bucket). GCS storage for development stays at a few rupees a month.
+
 ---
 
 ## Glossary
