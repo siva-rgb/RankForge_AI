@@ -1,0 +1,77 @@
+name: terraform
+
+# fmt + validate on every PR/push touching Terraform (no cloud access needed).
+# plan (PR) and apply (main) run only once GCP access is configured for CI:
+#   repo variables GCP_WIF_PROVIDER, GCP_SERVICE_ACCOUNT, GCP_PROJECT_ID (Workload Identity, no keys).
+# Apply needs manual approval through the GitHub environments "staging" and "production".
+on:
+  pull_request:
+    paths: ["deploy/terraform/**", ".github/workflows/terraform.yml"]
+  push:
+    branches: [main]
+    paths: ["deploy/terraform/**", ".github/workflows/terraform.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: terraform-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform -chdir=deploy/terraform fmt -check -recursive
+      - name: validate
+        run: |
+          for d in bootstrap envs/staging envs/prod; do
+            terraform -chdir=deploy/terraform/$d init -backend=false -input=false
+            terraform -chdir=deploy/terraform/$d validate
+          done
+
+  plan:
+    needs: validate
+    if: github.event_name == 'pull_request' && vars.GCP_WIF_PROVIDER != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      matrix:
+        env: [staging, prod]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      - run: terraform -chdir=deploy/terraform/envs/${{ matrix.env }} init -input=false -backend-config="bucket=${{ vars.GCP_PROJECT_ID }}-tfstate"
+      - run: terraform -chdir=deploy/terraform/envs/${{ matrix.env }} plan -input=false -lock-timeout=5m -var "project_id=${{ vars.GCP_PROJECT_ID }}"
+
+  apply:
+    needs: validate
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.GCP_WIF_PROVIDER != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      max-parallel: 1
+      matrix:
+        include:
+          - { env: staging, environment: staging }
+          - { env: prod, environment: production }
+    environment: ${{ matrix.environment }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      - run: terraform -chdir=deploy/terraform/envs/${{ matrix.env }} init -input=false -backend-config="bucket=${{ vars.GCP_PROJECT_ID }}-tfstate"
+      - run: terraform -chdir=deploy/terraform/envs/${{ matrix.env }} apply -auto-approve -input=false -lock-timeout=5m -var "project_id=${{ vars.GCP_PROJECT_ID }}"

@@ -9,7 +9,7 @@
     "non_goals": [],
     "trust_boundary": "local repository",
     "created_at": "2026-11-27T14:12:16.638Z",
-    "updated_at": "2026-11-28T15:49:11.535Z"
+    "updated_at": "2026-11-29T09:45:59.236Z"
   },
   "policy": {
     "ponytail": "full",
@@ -25,9 +25,9 @@
   "lifecycle": {
     "phase": "build",
     "status": "active",
-    "active_task": "C-CLOUD",
+    "active_task": "F0.3",
     "blocker": null,
-    "next_action": "Owner work. Write docs/evidence/c-cloud.md with headings Decision / Date / Evidence location (a pointer to a private store: no contacts, KYC, GSTIN, bank or legal text), then approve owner-signoff. Runs out of band: complete it whenever done with 'genesis task complete . --id <task>'; do not wait for activation."
+    "next_action": "Long-running gate: run with 'genesis gate . <task> --timeout 1800000'."
   },
   "commands": {},
   "workflow": {
@@ -639,7 +639,7 @@
     {
       "id": "C-CLOUD",
       "outcome": "Owner: choose the staging/production provider with an India region (mandatory: SPEC NFR-5 requires data stored in India), open accounts, apply credits; record the choice",
-      "state": "active",
+      "state": "done",
       "risk": "low",
       "owner": null,
       "scope": [
@@ -657,15 +657,25 @@
           "id": "evidence",
           "command": "bash scripts/check-evidence.sh docs/evidence/c-cloud.md",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "path": ".genesis/evidence/C-CLOUD-evidence.json",
+            "source_hash": "10c1900e8c74b224b7d923ab836eb7a03e412f254a7e9abcacdb54194dac62e7",
+            "hash": "86c7d842daef86af36b94db02beb083f0f28be5330ea7735b3daf4a2ba202c52",
+            "observed_at": "2026-11-29T09:45:23.735Z"
+          }
         },
         {
           "id": "owner-signoff",
           "command": "",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "human": "Sivananda",
+            "reason": "GCP project ready: billing on, Editor access; staging US, prod asia-south1",
+            "source_hash": "10c1900e8c74b224b7d923ab836eb7a03e412f254a7e9abcacdb54194dac62e7",
+            "observed_at": "2026-11-29T09:45:46.113Z"
+          }
         }
       ],
       "next_action": "Owner work. Write docs/evidence/c-cloud.md with headings Decision / Date / Evidence location (a pointer to a private store: no contacts, KYC, GSTIN, bank or legal text), then approve owner-signoff. Runs out of band: complete it whenever done with 'genesis task complete . --id <task>'; do not wait for activation.",
@@ -676,12 +686,12 @@
       "failures": [],
       "limitations": [],
       "created_at": "2026-11-27T18:18:08.212Z",
-      "updated_at": "2026-11-28T14:52:40.557Z"
+      "updated_at": "2026-11-29T09:45:59.234Z"
     },
     {
       "id": "F0.3",
       "outcome": "Terraform: a one-time bootstrap root (local state, documented) creates the encrypted, locked remote-state bucket; env roots staging and prod; one module per provider for cluster/network/DNS; fmt/validate/plan on PR and apply on main after approval; the rebuild check runs only on a throwaway environment, never on staging or prod; ephemeral rebuild keeps its state in the remote backend under a separate key and TF_DATA_DIR outside the repo, so it leaves no files in the working tree; .terraform.lock.hcl committed per root",
-      "state": "queued",
+      "state": "active",
       "risk": "medium",
       "owner": null,
       "scope": [
@@ -2408,7 +2418,17 @@
   ],
   "learning_proposals": [],
   "cleanup_proposals": [],
-  "controls": [],
+  "controls": [
+    {
+      "id": "7dfdf4cd-13de-4c2d-ad41-f13fb657a6bc",
+      "at": "2026-11-29T09:45:46.113Z",
+      "action": "approve",
+      "task": "C-CLOUD",
+      "human": "Sivananda",
+      "reason": "GCP project ready: billing on, Editor access; staging US, prod asia-south1",
+      "revision": null
+    }
+  ],
   "discovery": null,
   "checkpoint": {
     "at": "2026-11-27T18:36:17.472Z",

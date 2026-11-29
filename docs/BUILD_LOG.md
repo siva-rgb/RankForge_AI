@@ -384,6 +384,40 @@ The owner ran the F0.2 gates and `genesis task complete . --id F0.2`: done.
 
 GCP billing starts with the first platform task promoted to the cloud (F0.3 onward).
 
+**GCP access set up by the owner (2026-11-29, Git Bash):**
+
+| Step | Command | Why |
+|---|---|---|
+| 1 | `winget install Google.CloudSDK` (PowerShell), then a full VS Code restart | Installs the `gcloud` CLI |
+| 2 | `gcloud auth login` and `gcloud auth application-default login` | The first logs in the CLI; the second gives Terraform its own login (ADC) |
+| 3 | `gcloud config configurations create rankforge`, then `gcloud config set account <email>` and `gcloud config set project project-7ffc36db-04ee-44fb-afa` | A separate gcloud profile for RankForge. The Google account can also see another person's project, and this keeps the two apart |
+| 4 | `gcloud auth application-default set-quota-project project-7ffc36db-04ee-44fb-afa` | Google had picked another project for Terraform's quota and billing; this points it at RankForge |
+| 5 | Checks: `gcloud projects describe`, `get-iam-policy`, `billing projects describe` | Confirmed: project ACTIVE, owner has Editor, billing enabled |
+| 6 | `genesis gate . C-CLOUD`, `genesis control approve … --gate owner-signoff`, `genesis task complete . --id C-CLOUD` | C-CLOUD closed; F0.3 became the active task |
+
+The `account` line was briefly empty because a command picked "the active account" before one was selected. It was fixed with `gcloud config set account`.
+
+### F0.3: Terraform for GCP (2026-11-29)
+
+**Owner decision:** run **k3s on one small VM** per environment (the same Kubernetes as the laptop's k3d), not GKE. It's the cheapest option and has no load-balancer fee.
+
+**What Claude wrote (nothing created in GCP yet):**
+
+| Part | What it is | Why |
+|---|---|---|
+| `deploy/terraform/bootstrap/` | Creates the bucket that stores Terraform's memory ("state"), and enables the GCP services used | Terraform must remember what it created. Keeping that in a versioned, private, India-region bucket means two people can't clash, and it survives a laptop loss |
+| `deploy/terraform/modules/cluster/gcp_k3s/` | One recipe: private network, firewall, fixed IP, one VM that installs k3s | The same recipe serves staging and prod, so they can't drift apart |
+| `envs/staging/` | US region, **spot** VM (cheap; Google may stop it) | Testing with synthetic data only |
+| `envs/prod/` | Mumbai, normal VM | Student data stays in India |
+| `deploy/checks/rebuild.sh ephemeral` | Builds a throwaway copy, checks k3s is up, deletes it | Proves everything can be rebuilt from code, without ever touching staging or prod |
+| `.github/workflows/terraform.yml` | Format and validate checks on every change; plan/apply once CI has GCP access, with manual approval | Changes to the cloud go through review |
+
+**Security:** only web ports 80/443 are public. Admin access (SSH, the Kubernetes API) goes only through Google IAP. VMs use secure boot and a service account with no project permissions.
+
+**Hiccup:** the Google provider download kept failing on the home connection (IPv6 resets). A shared provider cache outside the repo (`TF_PLUGIN_CACHE_DIR`) means it downloads only once.
+
+**Checked locally (free):** `terraform fmt` and `validate` pass for all three roots.
+
 ---
 
 ## Glossary

@@ -18,3 +18,8 @@ __pycache__/
 *.tsbuildinfo
 .env
 .env.*
+
+# Terraform state and working dirs
+*.tfstate
+*.tfstate.*
+.terraform/

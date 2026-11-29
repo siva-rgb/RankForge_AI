@@ -34,15 +34,15 @@
 
 ### C-CLOUD — Owner: choose the staging/production provider with an India region (mandatory: SPEC NFR-5 requires data stored in India), open accounts, apply credits; record the choice
 
-- state/risk: active / low
+- state/risk: done / low
 - requirements: NFR-10, NFR-5
 - scope: docs/evidence/c-cloud.md
-- gates: evidence: bash scripts/check-evidence.sh docs/evidence/c-cloud.md, owner-signoff: pending
+- gates: evidence: bash scripts/check-evidence.sh docs/evidence/c-cloud.md, owner-signoff: pass
 - next: Owner work. Write docs/evidence/c-cloud.md with headings Decision / Date / Evidence location (a pointer to a private store: no contacts, KYC, GSTIN, bank or legal text), then approve owner-signoff. Runs out of band: complete it whenever done with 'genesis task complete . --id <task>'; do not wait for activation.
 
 ### F0.3 — Terraform: a one-time bootstrap root (local state, documented) creates the encrypted, locked remote-state bucket; env roots staging and prod; one module per provider for cluster/network/DNS; fmt/validate/plan on PR and apply on main after approval; the rebuild check runs only on a throwaway environment, never on staging or prod; ephemeral rebuild keeps its state in the remote backend under a separate key and TF_DATA_DIR outside the repo, so it leaves no files in the working tree; .terraform.lock.hcl committed per root
 
-- state/risk: queued / medium
+- state/risk: active / medium
 - requirements: NFR-10
 - scope: deploy/terraform/bootstrap/, deploy/terraform/envs/, deploy/terraform/modules/cluster/, .github/workflows/terraform.yml, deploy/checks/rebuild.sh, deploy/terraform/**/.terraform.lock.hcl
 - gates: tf-validate: bash -c "for d in bootstrap envs/staging envs/prod; do export TF_DATA_DIR=\"${TMPDIR:-/tmp}/rankforge-tf-${d////-}\"; terraform -chdir=deploy/terraform/$d init -backend=false -input=false >/dev/null && terraform -chdir=deploy/terraform/$d validate || exit 1; done", tf-fmt: terraform -chdir=deploy/terraform fmt -check -recursive, rebuild-ephemeral: bash deploy/checks/rebuild.sh ephemeral, clean-tree: bash scripts/doctor.sh --clean-tree, independent-review: pending

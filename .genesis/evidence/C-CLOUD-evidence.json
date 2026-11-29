@@ -1,0 +1,22 @@
+{
+  "task": "C-CLOUD",
+  "gate": "evidence",
+  "command": "bash scripts/check-evidence.sh docs/evidence/c-cloud.md",
+  "started_at": "2026-11-29T09:45:23.371Z",
+  "observed_at": "2026-11-29T09:45:23.735Z",
+  "exit_code": 0,
+  "signal": null,
+  "stdout": "ok: docs/evidence/c-cloud.md\n",
+  "stderr": "",
+  "revision": {
+    "commit": "b1e8bcc6961636b7d58227f3679d49faae0a6dce",
+    "dirty": false
+  },
+  "source_hash": "10c1900e8c74b224b7d923ab836eb7a03e412f254a7e9abcacdb54194dac62e7",
+  "environment": {
+    "node": "v26.13.1",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "hash": "86c7d842daef86af36b94db02beb083f0f28be5330ea7735b3daf4a2ba202c52"
+}

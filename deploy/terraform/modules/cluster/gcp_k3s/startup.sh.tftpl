@@ -1,0 +1,18 @@
+#!/bin/bash
+# Installs a pinned k3s once, then reports readiness as a guest attribute (read by deploy/checks/rebuild.sh).
+set -euo pipefail
+attr() {
+  curl -fsS -X PUT --data "$2" -H "Metadata-Flavor: Google" \
+    "http://metadata.google.internal/computeMetadata/v1/instance/guest-attributes/rankforge/$1" || true
+}
+if ! command -v k3s >/dev/null; then
+  attr k3s-ready false
+  curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION="${k3s_version}" sh -s - server \
+    --tls-san "${public_ip}" --write-kubeconfig-mode 0600 --secrets-encryption
+fi
+for i in $(seq 1 60); do
+  if k3s kubectl get --raw /readyz >/dev/null 2>&1; then attr k3s-ready true; exit 0; fi
+  sleep 5
+done
+attr k3s-ready false
+exit 1
