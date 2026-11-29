@@ -9,7 +9,7 @@
     "non_goals": [],
     "trust_boundary": "local repository",
     "created_at": "2026-11-27T14:12:16.638Z",
-    "updated_at": "2026-11-29T11:48:21.975Z"
+    "updated_at": "2026-11-29T12:00:54.937Z"
   },
   "policy": {
     "ponytail": "full",
@@ -312,6 +312,14 @@
       "status": "accepted",
       "source": "owner, conversation 2026-11-28",
       "recorded_at": "2026-11-28T15:49:11.535Z"
+    },
+    {
+      "id": "DEC-TEMP-DOMAIN",
+      "title": "Temporary sslip.io hostnames until after beta",
+      "text": "Owner (2026-11-29): no domain now. Staging, production and closed beta use <ip>.sslip.io hostnames from each env's static IP with Let's Encrypt HTTP-01. Real domain registered after beta, before public launch; only Helm host values and issuer config change. Fallback if Let's Encrypt rate limits sslip.io: self-signed cert for staging only.",
+      "status": "accepted",
+      "source": null,
+      "recorded_at": "2026-11-29T12:00:54.697Z"
     }
   ],
   "knowledge": [],
@@ -867,7 +875,7 @@
       "failures": [],
       "limitations": [],
       "created_at": "2026-11-27T18:18:08.709Z",
-      "updated_at": "2026-11-27T18:23:33.995Z"
+      "updated_at": "2026-11-29T12:00:54.937Z"
     },
     {
       "id": "F0.7",
