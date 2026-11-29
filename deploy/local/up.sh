@@ -36,7 +36,7 @@ ca="$(mktemp)"; trap 'rm -f "$ca"' EXIT
 kubectl -n edge get secret local-ca -o jsonpath='{.data.ca\.crt}' | base64 -d > "$ca"
 c=(-fsS --cacert "$ca" --resolve rankforge.localhost:8443:127.0.0.1)
 # Windows curl (Schannel) cannot check revocation for a private CA, so check it best-effort.
-curl -V | grep -qi schannel && c+=(--ssl-revoke-best-effort)
+v="$(curl -V)"; case "$v" in *[Ss]channel*) c+=(--ssl-revoke-best-effort);; esac
 base="https://rankforge.localhost:8443"
 for i in $(seq 1 30); do
   if curl "${c[@]}" "$base/healthz" >/dev/null 2>&1; then break; fi

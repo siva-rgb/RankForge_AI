@@ -18,12 +18,14 @@ fail() { echo "tls.sh: FAIL ($ENV, $HOST): $*" >&2; exit 1; }
 
 c=(-sS --max-time 20)
 # Windows curl (Schannel) fails hard when a revocation server is unreachable; treat that as best-effort.
-curl -V | grep -qi schannel && c+=(--ssl-revoke-best-effort)
+v="$(curl -V)"; case "$v" in *[Ss]channel*) c+=(--ssl-revoke-best-effort);; esac
+# TLS only: any HTTP status counts (the app itself is checked by smoke.sh); the handshake must verify.
 code="$(curl "${c[@]}" -o /dev/null -w '%{http_code}' "https://$HOST/")" \
   || fail "HTTPS does not verify (curl error above)"
 [ "$code" != 000 ] || fail "no HTTPS response"
 
-cert="$(openssl s_client -connect "$IP:443" -servername "$HOST" </dev/null 2>/dev/null | openssl x509 2>/dev/null)" \
+# Connect by hostname (as curl and browsers do), not by the Terraform IP.
+cert="$(openssl s_client -connect "$HOST:443" -servername "$HOST" </dev/null 2>/dev/null | openssl x509 2>/dev/null)" \
   || fail "could not read the served certificate"
 issuer="$(printf '%s\n' "$cert" | openssl x509 -noout -issuer)"
 case "$issuer" in

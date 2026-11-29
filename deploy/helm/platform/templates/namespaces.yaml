@@ -4,6 +4,8 @@ apiVersion: v1
 kind: Namespace
 metadata:
   name: {{ . }}
+  annotations:
+    helm.sh/resource-policy: keep   # never delete a namespace (and its data) on uninstall
   labels:
     app.kubernetes.io/part-of: rankforge
 {{- end }}

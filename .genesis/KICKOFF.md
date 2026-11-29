@@ -8,14 +8,14 @@ Load the official Ponytail skill at `full`. Verify repository state and baseline
 
 - objective: Build RankForge AI, a low-cost, multi-exam AI exam-prep platform whose questions are computationally verified and independently cross-checked, with misconception-specific feedback and adaptive practice; Release 1 is the JEE Main public launch (Oct 2027), and further exams are onboarded through Exam Packs and plugins with no core changes.
 - mode/profile: init / prototype
-- workflow: new-product / planning
-- phase/status: planning / active
-- active task: none
+- workflow: new-product / build
+- phase/status: build / active
+- active task: F0.7 — Secrets baseline before any credentialed component: SOPS or Sealed Secrets, default-deny NetworkPolicies for the data namespace, encrypted volumes; no plaintext secrets in git
 - owner: unassigned
 - blocker: none
-- next action: Owner reviews the revised plan (DEC-LOCAL-DEV), then genesis plan check and genesis plan approve.
-- source hash: b331abb3de2371e8709c5d5512bb143a95098ddbedc01927a0513b292637aff1
-- phase instruction: Create requirement-linked implementation tasks with executable gates. Do not write product implementation code.
+- next action: Run the task pre-flight.
+- source hash: 8c0ab27cb2132858a7afe924b0e35bf8008fcadcb95ef34840d51c447241b9ef
+- phase instruction: Implement only the active task and prove it against current sources.
 - specification: SPEC.md / approved
 - requirements: AC-1, AC-10, AC-11, AC-12, AC-13, AC-14, AC-15, AC-16, AC-17, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-8, AC-9, FR-1, FR-10, FR-11, FR-12, FR-13, FR-14, FR-15, FR-16, FR-17, FR-18, FR-19, FR-2, FR-20, FR-21, FR-22, FR-23, FR-24, FR-25, FR-26, FR-27, FR-28, FR-29, FR-3, FR-30, FR-31, FR-32, FR-33, FR-4, FR-5, FR-6, FR-7, FR-8, FR-9, NFR-1, NFR-10, NFR-11, NFR-2, NFR-3, NFR-4, NFR-5, NFR-6, NFR-7, NFR-8, NFR-9
 
@@ -28,10 +28,14 @@ Load the official Ponytail skill at `full`. Verify repository state and baseline
 - C-CLOUD: Owner: choose the staging/production provider with an India region (mandatory: SPEC NFR-5 requires data stored in India), open accounts, apply credits; record the choice · proof: .genesis/evidence/C-CLOUD-evidence.json, owner-signoff:pass
 - F0.3: Terraform: a one-time bootstrap root (local state, documented) creates the encrypted, locked remote-state bucket; env roots staging and prod; one module per provider for cluster/network/DNS; fmt/validate/plan on PR and apply on main after approval; the rebuild check runs only on a throwaway environment, never on staging or prod; ephemeral rebuild keeps its state in the remote backend under a separate key and TF_DATA_DIR outside the repo, so it leaves no files in the working tree; .terraform.lock.hcl committed per root · proof: .genesis/evidence/F0.3-tf-validate.json, .genesis/evidence/F0.3-tf-fmt.json, .genesis/evidence/F0.3-rebuild-ephemeral.json, .genesis/evidence/F0.3-clean-tree.json, independent-review:pass
 - C-BRAND: Owner: brand name and domain registered with DNS delegated to the chosen DNS provider (Q-8); a temporary domain is acceptable · proof: .genesis/evidence/C-BRAND-evidence.json, owner-signoff:pass
+- F0.4: k3s (local k3d now; one GCP VM per env at go-live, G1) with TDD §17.1 namespaces, Traefik, cert-manager; HTTPS with HTTP->HTTPS redirect proven locally; Let's Encrypt HTTPS in staging and production proven in G1 · proof: .genesis/evidence/F0.4-tls-local.json, independent-review:pass
 
 ## Active evidence and failures
 
-- no active task
+- gates: no-secrets:pending, netpol-local:pending, clean-tree:pending, independent-review:pending
+- failures: none recorded
+- limitations: none recorded
+- notes: none recorded
 
 ## Binding context
 
