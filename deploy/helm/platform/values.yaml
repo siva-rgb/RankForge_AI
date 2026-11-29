@@ -1,0 +1,14 @@
+# Installed by deploy/platform.sh after Traefik and cert-manager (both in "edge").
+# "edge" itself is created by that script, so it is not listed here.
+namespaces: [app, workers, sandbox, data, ml, observability]
+
+# Public hostname of this environment. Until a domain exists (DEC-TEMP-DOMAIN) it is
+# <ingress IP with dashes>.sslip.io, computed by deploy/platform.sh from Terraform outputs.
+host: ""
+
+# letsencrypt: real certificates via ACME HTTP-01 (staging, prod).
+# local-ca: a self-signed CA inside the cluster (k3d), so local HTTPS works offline.
+issuer: letsencrypt
+
+# Secret holding the site certificate; Traefik serves it by default (see traefik-values.yaml).
+tlsSecretName: rankforge-tls

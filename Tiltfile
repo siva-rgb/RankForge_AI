@@ -10,7 +10,7 @@ docker_build('rankforge-web', '.', dockerfile='apps/web/Dockerfile',
                    'apps/web/next.config.ts', 'apps/web/tsconfig.json', 'apps/web/next-env.d.ts',
                    'apps/web/eslint.config.mjs'])
 
-k8s_yaml(helm('deploy/helm/app', name='rankforge', namespace='rankforge',
+k8s_yaml(helm('deploy/helm/app', name='rankforge', namespace='app',
               values=['deploy/helm/app/values-local.yaml']))
 
 k8s_resource('api', port_forwards='18000:8000', labels=['app'])

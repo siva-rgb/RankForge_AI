@@ -1,0 +1,52 @@
+# Shared helpers for scripts that talk to a GCP environment (staging/prod). Source, don't run.
+#   env_outputs <env>     sets IP, HOST, INSTANCE, ZONE, PROJECT from Terraform state (read only)
+#   remote_connect <env>  env_outputs + kubeconfig + IAP tunnel to the Kubernetes API; exports KUBECONFIG
+
+env_outputs() {
+  local env="$1" root
+  root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
+  PROJECT="${RANKFORGE_GCP_PROJECT:-$(gcloud config get-value project 2>/dev/null)}"
+  [ -n "$PROJECT" ] || { echo "set RANKFORGE_GCP_PROJECT or 'gcloud config set project <id>'" >&2; return 1; }
+  local bucket="${RANKFORGE_TF_STATE_BUCKET:-$PROJECT-tfstate}"
+  export TF_DATA_DIR="${TMPDIR:-/tmp}/rankforge-tf-$env"
+  _tf() { terraform -chdir="$root/deploy/terraform/envs/$env" "$@"; }
+  _tf init -input=false -reconfigure -backend-config="bucket=$bucket" >/dev/null
+  IP="$(_tf output -raw ingress_ip 2>/dev/null || true)"
+  [ -n "$IP" ] || { echo "$env is not created yet (no ingress_ip in Terraform state)" >&2; return 1; }
+  INSTANCE="$(_tf output -raw instance_name)"; ZONE="$(_tf output -raw zone)"
+  HOST="${IP//./-}.sslip.io"            # temporary hostname until a domain exists (DEC-TEMP-DOMAIN)
+}
+
+_tunnel_close() {
+  [ -n "${_TUNNEL_PID:-}" ] || return 0
+  local winpid; winpid="$(cat "/proc/$_TUNNEL_PID/winpid" 2>/dev/null || true)"
+  kill "$_TUNNEL_PID" 2>/dev/null || true
+  [ -n "$winpid" ] && taskkill //F //T //PID "$winpid" >/dev/null 2>&1 || true
+  _TUNNEL_PID=""
+}
+
+remote_connect() {
+  local env="$1" port
+  env_outputs "$env"
+  case "$env" in staging) port=16443;; prod) port=16444;; esac
+  local dir="$HOME/.config/rankforge"; mkdir -p "$dir"
+  export KUBECONFIG="$dir/kube-$env.yaml"
+  if [ ! -s "$KUBECONFIG" ] || ! grep -q "127.0.0.1:$port" "$KUBECONFIG"; then
+    echo "fetching kubeconfig from $INSTANCE over IAP (first time may ask to create an SSH key)" >&2
+    gcloud compute ssh "$INSTANCE" --zone "$ZONE" --project "$PROJECT" --tunnel-through-iap \
+      --strict-host-key-checking=no --command "sudo cat /etc/rancher/k3s/k3s.yaml" \
+      | tr -d '\r' | sed "s#https://127.0.0.1:6443#https://127.0.0.1:$port#" > "$KUBECONFIG.tmp"
+    grep -q "127.0.0.1:$port" "$KUBECONFIG.tmp" || { rm -f "$KUBECONFIG.tmp"; echo "could not read kubeconfig" >&2; return 1; }
+    mv "$KUBECONFIG.tmp" "$KUBECONFIG"; chmod 600 "$KUBECONFIG"
+  fi
+  gcloud compute start-iap-tunnel "$INSTANCE" 6443 --local-host-port="localhost:$port" \
+    --zone "$ZONE" --project "$PROJECT" >/dev/null 2>&1 &
+  _TUNNEL_PID=$!
+  trap _tunnel_close EXIT
+  local i
+  for i in $(seq 1 30); do
+    kubectl get --raw /readyz >/dev/null 2>&1 && return 0
+    sleep 2
+  done
+  echo "Kubernetes API of $env not reachable through the IAP tunnel" >&2; return 1
+}

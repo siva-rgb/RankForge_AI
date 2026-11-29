@@ -8,7 +8,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 cd "$ROOT"
 CLUSTER=rankforge
 CTX="k3d-$CLUSTER"
-NS=rankforge
+NS=app
 
 need() { command -v "$1" >/dev/null || { echo "up.sh: $1 not found (run bash scripts/doctor.sh)" >&2; exit 1; }; }
 for t in docker k3d kubectl tilt helm; do need "$t"; done
@@ -24,21 +24,28 @@ if ! k3d cluster list -o json | grep -q "\"name\":\"$CLUSTER\""; then
   k3d cluster create --config deploy/local/k3d.yaml --wait
 fi
 kubectl config use-context "$CTX" >/dev/null
-kubectl get namespace "$NS" >/dev/null 2>&1 || kubectl create namespace "$NS" >/dev/null
+bash deploy/platform.sh local          # Traefik, cert-manager, namespaces, local HTTPS certificate
 kubectl config set-context --current --namespace "$NS" >/dev/null
 
 if [ "${1:-}" != "--ci" ]; then exec tilt up; fi
 
 tilt ci --timeout 15m
 
-# Smoke check through the ingress, exactly as a browser would reach it.
-base="http://rankforge.localhost:8080"
+# Smoke check through the ingress over HTTPS, verified against the cluster's local CA.
+ca="$(mktemp)"; trap 'rm -f "$ca"' EXIT
+kubectl -n edge get secret local-ca -o jsonpath='{.data.ca\.crt}' | base64 -d > "$ca"
+c=(-fsS --cacert "$ca" --resolve rankforge.localhost:8443:127.0.0.1)
+# Windows curl (Schannel) cannot check revocation for a private CA, so check it best-effort.
+curl -V | grep -qi schannel && c+=(--ssl-revoke-best-effort)
+base="https://rankforge.localhost:8443"
 for i in $(seq 1 30); do
-  if curl -fsS --resolve rankforge.localhost:8080:127.0.0.1 "$base/healthz" >/dev/null 2>&1; then break; fi
+  if curl "${c[@]}" "$base/healthz" >/dev/null 2>&1; then break; fi
   sleep 2
 done
-curl -fsS --resolve rankforge.localhost:8080:127.0.0.1 "$base/healthz" | grep -q '"ok"' \
-  || { echo "up.sh: API /healthz not reachable through ingress" >&2; exit 1; }
-curl -fsS --resolve rankforge.localhost:8080:127.0.0.1 "$base/" | grep -q 'RankForge AI' \
-  || { echo "up.sh: web page not reachable through ingress" >&2; exit 1; }
-echo "up.sh: ok (api and web healthy at $base)"
+curl "${c[@]}" "$base/healthz" | grep -q '"ok"' \
+  || { echo "up.sh: API /healthz not reachable over HTTPS" >&2; exit 1; }
+curl "${c[@]}" "$base/" | grep -q 'RankForge AI' \
+  || { echo "up.sh: web page not reachable over HTTPS" >&2; exit 1; }
+redirect="$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' --resolve rankforge.localhost:8080:127.0.0.1 http://rankforge.localhost:8080/)"
+case "$redirect" in 30[1278]" https://rankforge.localhost"*) ;; *) echo "up.sh: HTTP does not redirect to HTTPS ($redirect)" >&2; exit 1;; esac
+echo "up.sh: ok (api and web healthy at $base; HTTP redirects to HTTPS)"

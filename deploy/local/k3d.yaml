@@ -9,7 +9,9 @@ kubeAPI:                   # bind the API to localhost (Windows otherwise picks 
   host: "127.0.0.1"
   hostIP: "127.0.0.1"
 ports:
-  - port: 8080:80          # http://rankforge.localhost:8080 -> Traefik ingress
+  - port: 8080:80          # http://rankforge.localhost:8080 -> redirects to HTTPS
+    nodeFilters: [loadbalancer]
+  - port: 8443:443         # https://rankforge.localhost:8443 -> Traefik (in "edge", F0.4)
     nodeFilters: [loadbalancer]
 registries:
   create:                  # Tilt pushes locally built images here
@@ -20,4 +22,6 @@ options:
   k3s:
     extraArgs:
       - arg: --disable=metrics-server
+        nodeFilters: [server:*]
+      - arg: --disable=traefik  # Traefik is installed by deploy/platform.sh, same as on GCP
         nodeFilters: [server:*]

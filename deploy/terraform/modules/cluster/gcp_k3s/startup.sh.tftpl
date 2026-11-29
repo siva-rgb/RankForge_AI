@@ -8,7 +8,8 @@ attr() {
 if ! command -v k3s >/dev/null; then
   attr k3s-ready false
   curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION="${k3s_version}" sh -s - server \
-    --tls-san "${public_ip}" --write-kubeconfig-mode 0600 --secrets-encryption
+    --tls-san "${public_ip}" --write-kubeconfig-mode 0600 --secrets-encryption \
+    --disable traefik   # Traefik is installed in "edge" by deploy/platform.sh (TDD §17.1)
 fi
 for i in $(seq 1 60); do
   if k3s kubectl get --raw /readyz >/dev/null 2>&1; then attr k3s-ready true; exit 0; fi

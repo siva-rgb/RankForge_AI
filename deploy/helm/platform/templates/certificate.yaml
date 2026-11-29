@@ -1,0 +1,11 @@
+{{- if not .Values.host }}{{ fail "host is required" }}{{ end }}
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: rankforge
+  namespace: edge
+spec:
+  secretName: {{ .Values.tlsSecretName }}
+  dnsNames: [{{ .Values.host | quote }}]
+  privateKey: { algorithm: ECDSA, size: 256, rotationPolicy: Always }
+  issuerRef: { name: {{ .Values.issuer }}, kind: ClusterIssuer }

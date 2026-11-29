@@ -1,0 +1,16 @@
+# Traefik in "edge" (k3s' bundled Traefik is disabled). All plain HTTP is redirected to HTTPS.
+deployment: { replicas: 1 }
+ingressClass: { enabled: true, isDefaultClass: true, name: traefik }
+ports:
+  web:
+    allowACMEByPass: true      # cert-manager's HTTP-01 challenge route is answered before the redirect
+    http:
+      redirections:
+        entryPoint: { to: websecure, scheme: https, permanent: true }
+# Serve the site certificate (made by cert-manager in edge) for every HTTPS route.
+tlsStore:
+  default:
+    defaultCertificate: { secretName: rankforge-tls }
+resources:
+  requests: { cpu: 50m, memory: 64Mi }
+  limits: { memory: 256Mi }

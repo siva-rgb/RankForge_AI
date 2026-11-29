@@ -23,7 +23,9 @@ ingress:
   enabled: true
   className: traefik
   host: rankforge.example.com
-  tls: { enabled: false, secretName: "" }   # cert-manager wiring arrives in F0.4
+  # HTTPS only. With no secretName, Traefik serves the site certificate that
+  # deploy/helm/platform asks cert-manager for (edge/rankforge-tls).
+  tls: { enabled: true, secretName: "" }
 
 # Heavy components: off by default, switched on per environment as their slices land.
 # The flags exist now so a 16 GB laptop can run a subset of production.
