@@ -1,0 +1,22 @@
+{
+  "task": "F0.3",
+  "gate": "tf-fmt",
+  "command": "terraform -chdir=deploy/terraform fmt -check -recursive",
+  "started_at": "2026-11-29T11:36:36.132Z",
+  "observed_at": "2026-11-29T11:36:36.229Z",
+  "exit_code": 0,
+  "signal": null,
+  "stdout": "",
+  "stderr": "",
+  "revision": {
+    "commit": "ec8020df90a8a3084b29b92ce5dc2c6504210876",
+    "dirty": true
+  },
+  "source_hash": "3fe558a6fd269bb80dca3bfe73d83737c76e29ce3138cf7cd85c436a117669fb",
+  "environment": {
+    "node": "v26.13.1",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "hash": "c4aba0f7108dcadaa10956fc3d56744cc20c966ef606d14a037f86ee084a1dd1"
+}

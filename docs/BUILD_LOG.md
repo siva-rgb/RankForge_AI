@@ -418,6 +418,17 @@ The `account` line was briefly empty because a command picked "the active accoun
 
 **Checked locally (free):** `terraform fmt` and `validate` pass for all three roots.
 
+**Steps the owner ran (2026-11-29):**
+
+| # | Command | Why |
+|---|---|---|
+| 1 | Added `TF_PLUGIN_CACHE_DIR` to `~/.bashrc`; created `~/.cache/rankforge/tf-plugins` and `~/.config/rankforge` | Download the Google provider only once; keep the bootstrap state outside the repo |
+| 2 | `terraform -chdir=deploy/terraform/bootstrap init` + `apply -var project_id=… -state="$HOME/.config/rankforge/bootstrap.tfstate"` | Created the 5 GCP services and the private, versioned state bucket `<project>-tfstate` in Mumbai (6 resources). The `-state` deprecation warning is harmless. **Keep that tfstate file**: it is Terraform's record of the bucket |
+| 3 | `genesis gate . F0.3 --timeout 1800000` | Ran fmt, validate and clean-tree, plus the rebuild check. That check built a throwaway `rankforge-ephemeral-server`, saw k3s ready in about 4 minutes, and deleted everything |
+| 4 | `genesis control approve . F0.3 --gate independent-review …`, then `genesis task complete . --id F0.3`, then `git push` | The owner reviewed the Terraform. F0.3 closed and C-BRAND became active |
+
+**Result:** F0.3 is done. Nothing ephemeral was left running. The only always-on GCP cost so far is the state bucket, which is effectively ₹0.
+
 ---
 
 ## Glossary

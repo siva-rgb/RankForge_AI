@@ -10,11 +10,11 @@ Load the official Ponytail skill at `full`. Verify repository state and baseline
 - mode/profile: init / prototype
 - workflow: new-product / build
 - phase/status: build / active
-- active task: F0.3 — Terraform: a one-time bootstrap root (local state, documented) creates the encrypted, locked remote-state bucket; env roots staging and prod; one module per provider for cluster/network/DNS; fmt/validate/plan on PR and apply on main after approval; the rebuild check runs only on a throwaway environment, never on staging or prod; ephemeral rebuild keeps its state in the remote backend under a separate key and TF_DATA_DIR outside the repo, so it leaves no files in the working tree; .terraform.lock.hcl committed per root
+- active task: C-BRAND — Owner: brand name and domain registered with DNS delegated to the chosen DNS provider (Q-8); a temporary domain is acceptable
 - owner: unassigned
 - blocker: none
-- next action: Long-running gate: run with 'genesis gate . <task> --timeout 1800000'.
-- source hash: 10c1900e8c74b224b7d923ab836eb7a03e412f254a7e9abcacdb54194dac62e7
+- next action: Owner work. Write docs/evidence/c-brand.md with headings Decision / Date / Evidence location (a pointer to a private store: no contacts, KYC, GSTIN, bank or legal text), then approve owner-signoff. Runs out of band: complete it whenever done with 'genesis task complete . --id <task>'; do not wait for activation.
+- source hash: 3fe558a6fd269bb80dca3bfe73d83737c76e29ce3138cf7cd85c436a117669fb
 - phase instruction: Implement only the active task and prove it against current sources.
 - specification: SPEC.md / approved
 - requirements: AC-1, AC-10, AC-11, AC-12, AC-13, AC-14, AC-15, AC-16, AC-17, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-8, AC-9, FR-1, FR-10, FR-11, FR-12, FR-13, FR-14, FR-15, FR-16, FR-17, FR-18, FR-19, FR-2, FR-20, FR-21, FR-22, FR-23, FR-24, FR-25, FR-26, FR-27, FR-28, FR-29, FR-3, FR-30, FR-31, FR-32, FR-33, FR-4, FR-5, FR-6, FR-7, FR-8, FR-9, NFR-1, NFR-10, NFR-11, NFR-2, NFR-3, NFR-4, NFR-5, NFR-6, NFR-7, NFR-8, NFR-9
@@ -26,13 +26,14 @@ Load the official Ponytail skill at `full`. Verify repository state and baseline
 - F0.1: Monorepo skeleton per TDD §9 (README stubs for services, packages, exam_packs, subject_families, evals, deploy); FastAPI and Next.js skeletons with one smoke test each; ruff, mypy, eslint (called directly), tsc and tests in GitHub Actions; caches configured outside the repo; .dockerignore excludes data/ and corpus/; API and web images built and pushed by CI for HEAD; .gitattributes forces LF (* text=auto eol=lf); next-env.d.ts committed and tsconfig incremental=false; pyproject registers all pytest markers with --strict-markers; both Dockerfiles use the repo root as build context (filtered by .dockerignore); packages/core/__init__.py stub so mypy packages has a file to check · proof: .genesis/evidence/F0.1-ruff.json, .genesis/evidence/F0.1-mypy.json, .genesis/evidence/F0.1-py-smoke.json, .genesis/evidence/F0.1-web-lint.json, .genesis/evidence/F0.1-web-typecheck.json, .genesis/evidence/F0.1-web-build.json, .genesis/evidence/F0.1-dockerignore.json, .genesis/evidence/F0.1-api-image.json, .genesis/evidence/F0.1-web-image.json, .genesis/evidence/F0.1-ci-green.json, .genesis/evidence/F0.1-gitattributes.json, .genesis/evidence/F0.1-clean-tree.json
 - F0.2: Local dev: k3d cluster + Tilt using the same app Helm chart as production; heavy components switchable in values; works on a 16 GB laptop; deploy/local/up.sh creates the k3d cluster from deploy/local/k3d.yaml if missing, then runs tilt ci (and can tear down) · proof: .genesis/evidence/F0.2-tilt-ci.json, .genesis/evidence/F0.2-clean-tree.json
 - C-CLOUD: Owner: choose the staging/production provider with an India region (mandatory: SPEC NFR-5 requires data stored in India), open accounts, apply credits; record the choice · proof: .genesis/evidence/C-CLOUD-evidence.json, owner-signoff:pass
+- F0.3: Terraform: a one-time bootstrap root (local state, documented) creates the encrypted, locked remote-state bucket; env roots staging and prod; one module per provider for cluster/network/DNS; fmt/validate/plan on PR and apply on main after approval; the rebuild check runs only on a throwaway environment, never on staging or prod; ephemeral rebuild keeps its state in the remote backend under a separate key and TF_DATA_DIR outside the repo, so it leaves no files in the working tree; .terraform.lock.hcl committed per root · proof: .genesis/evidence/F0.3-tf-validate.json, .genesis/evidence/F0.3-tf-fmt.json, .genesis/evidence/F0.3-rebuild-ephemeral.json, .genesis/evidence/F0.3-clean-tree.json, independent-review:pass
 
 ## Active evidence and failures
 
-- gates: tf-validate:pending, tf-fmt:pending, rebuild-ephemeral:pending, clean-tree:pending, independent-review:pending
+- gates: evidence:pending, owner-signoff:pending
 - failures: none recorded
 - limitations: none recorded
-- notes: DEC-CLOUD-GCP: India-region check applies to production (asia-south1); staging is US and holds synthetic data only.
+- notes: none recorded
 
 ## Binding context
 

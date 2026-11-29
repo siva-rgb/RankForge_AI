@@ -9,7 +9,7 @@
     "non_goals": [],
     "trust_boundary": "local repository",
     "created_at": "2026-11-27T14:12:16.638Z",
-    "updated_at": "2026-11-29T09:45:59.236Z"
+    "updated_at": "2026-11-29T11:48:21.975Z"
   },
   "policy": {
     "ponytail": "full",
@@ -25,9 +25,9 @@
   "lifecycle": {
     "phase": "build",
     "status": "active",
-    "active_task": "F0.3",
+    "active_task": "C-BRAND",
     "blocker": null,
-    "next_action": "Long-running gate: run with 'genesis gate . <task> --timeout 1800000'."
+    "next_action": "Owner work. Write docs/evidence/c-brand.md with headings Decision / Date / Evidence location (a pointer to a private store: no contacts, KYC, GSTIN, bank or legal text), then approve owner-signoff. Runs out of band: complete it whenever done with 'genesis task complete . --id <task>'; do not wait for activation."
   },
   "commands": {},
   "workflow": {
@@ -691,7 +691,7 @@
     {
       "id": "F0.3",
       "outcome": "Terraform: a one-time bootstrap root (local state, documented) creates the encrypted, locked remote-state bucket; env roots staging and prod; one module per provider for cluster/network/DNS; fmt/validate/plan on PR and apply on main after approval; the rebuild check runs only on a throwaway environment, never on staging or prod; ephemeral rebuild keeps its state in the remote backend under a separate key and TF_DATA_DIR outside the repo, so it leaves no files in the working tree; .terraform.lock.hcl committed per root",
-      "state": "active",
+      "state": "done",
       "risk": "medium",
       "owner": null,
       "scope": [
@@ -714,36 +714,61 @@
           "id": "tf-validate",
           "command": "bash -c \"for d in bootstrap envs/staging envs/prod; do export TF_DATA_DIR=\\\"${TMPDIR:-/tmp}/rankforge-tf-${d////-}\\\"; terraform -chdir=deploy/terraform/$d init -backend=false -input=false >/dev/null && terraform -chdir=deploy/terraform/$d validate || exit 1; done\"",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "path": ".genesis/evidence/F0.3-tf-validate.json",
+            "source_hash": "3fe558a6fd269bb80dca3bfe73d83737c76e29ce3138cf7cd85c436a117669fb",
+            "hash": "8cb2b48a8ad837f7c7d85738917256666f5a8263c6318c1920d504b7b8fc9dfe",
+            "observed_at": "2026-11-29T11:36:35.960Z"
+          }
         },
         {
           "id": "tf-fmt",
           "command": "terraform -chdir=deploy/terraform fmt -check -recursive",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "path": ".genesis/evidence/F0.3-tf-fmt.json",
+            "source_hash": "3fe558a6fd269bb80dca3bfe73d83737c76e29ce3138cf7cd85c436a117669fb",
+            "hash": "c4aba0f7108dcadaa10956fc3d56744cc20c966ef606d14a037f86ee084a1dd1",
+            "observed_at": "2026-11-29T11:36:36.229Z"
+          }
         },
         {
           "id": "rebuild-ephemeral",
           "command": "bash deploy/checks/rebuild.sh ephemeral",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "path": ".genesis/evidence/F0.3-rebuild-ephemeral.json",
+            "source_hash": "3fe558a6fd269bb80dca3bfe73d83737c76e29ce3138cf7cd85c436a117669fb",
+            "hash": "a0ba5a59162be49ae073733c654164b3fd7c13c082182f511177ce3528bbdced",
+            "observed_at": "2026-11-29T11:40:30.175Z"
+          }
         },
         {
           "id": "clean-tree",
           "command": "bash scripts/doctor.sh --clean-tree",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "path": ".genesis/evidence/F0.3-clean-tree.json",
+            "source_hash": "3fe558a6fd269bb80dca3bfe73d83737c76e29ce3138cf7cd85c436a117669fb",
+            "hash": "f5e2b98eb20ab7cf132a20c26da6e1836d69783900add2be21fd46a2dac240c7",
+            "observed_at": "2026-11-29T11:40:30.897Z"
+          }
         },
         {
           "id": "independent-review",
           "command": "",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "human": "Sivananda",
+            "reason": "Reviewed Terraform: k3s VM, IAP-only admin, state bucket",
+            "source_hash": "3fe558a6fd269bb80dca3bfe73d83737c76e29ce3138cf7cd85c436a117669fb",
+            "observed_at": "2026-11-29T11:42:58.394Z"
+          }
         }
       ],
       "next_action": "Long-running gate: run with 'genesis gate . <task> --timeout 1800000'.",
@@ -754,12 +779,12 @@
       "failures": [],
       "limitations": [],
       "created_at": "2026-11-27T18:18:08.368Z",
-      "updated_at": "2026-11-28T14:52:40.717Z"
+      "updated_at": "2026-11-29T11:48:21.968Z"
     },
     {
       "id": "C-BRAND",
       "outcome": "Owner: brand name and domain registered with DNS delegated to the chosen DNS provider (Q-8); a temporary domain is acceptable",
-      "state": "queued",
+      "state": "active",
       "risk": "low",
       "owner": null,
       "scope": [
@@ -2426,6 +2451,15 @@
       "task": "C-CLOUD",
       "human": "Sivananda",
       "reason": "GCP project ready: billing on, Editor access; staging US, prod asia-south1",
+      "revision": null
+    },
+    {
+      "id": "9cb1c7ee-fe0a-467a-bde2-dd2896d391e2",
+      "at": "2026-11-29T11:42:58.394Z",
+      "action": "approve",
+      "task": "F0.3",
+      "human": "Sivananda",
+      "reason": "Reviewed Terraform: k3s VM, IAP-only admin, state bucket",
       "revision": null
     }
   ],

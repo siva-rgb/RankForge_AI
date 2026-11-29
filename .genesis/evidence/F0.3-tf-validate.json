@@ -1,0 +1,22 @@
+{
+  "task": "F0.3",
+  "gate": "tf-validate",
+  "command": "bash -c \"for d in bootstrap envs/staging envs/prod; do export TF_DATA_DIR=\\\"${TMPDIR:-/tmp}/rankforge-tf-${d////-}\\\"; terraform -chdir=deploy/terraform/$d init -backend=false -input=false >/dev/null && terraform -chdir=deploy/terraform/$d validate || exit 1; done\"",
+  "started_at": "2026-11-29T11:36:27.929Z",
+  "observed_at": "2026-11-29T11:36:35.960Z",
+  "exit_code": 0,
+  "signal": null,
+  "stdout": "\u001b[32m\u001b[1mSuccess!\u001b[0m The configuration is valid.\n\u001b[0m\n\u001b[32m\u001b[1mSuccess!\u001b[0m The configuration is valid.\n\u001b[0m\n\u001b[32m\u001b[1mSuccess!\u001b[0m The configuration is valid.\n\u001b[0m\n",
+  "stderr": "",
+  "revision": {
+    "commit": "ec8020df90a8a3084b29b92ce5dc2c6504210876",
+    "dirty": false
+  },
+  "source_hash": "3fe558a6fd269bb80dca3bfe73d83737c76e29ce3138cf7cd85c436a117669fb",
+  "environment": {
+    "node": "v26.13.1",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "hash": "8cb2b48a8ad837f7c7d85738917256666f5a8263c6318c1920d504b7b8fc9dfe"
+}

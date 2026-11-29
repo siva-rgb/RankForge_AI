@@ -42,15 +42,15 @@
 
 ### F0.3 — Terraform: a one-time bootstrap root (local state, documented) creates the encrypted, locked remote-state bucket; env roots staging and prod; one module per provider for cluster/network/DNS; fmt/validate/plan on PR and apply on main after approval; the rebuild check runs only on a throwaway environment, never on staging or prod; ephemeral rebuild keeps its state in the remote backend under a separate key and TF_DATA_DIR outside the repo, so it leaves no files in the working tree; .terraform.lock.hcl committed per root
 
-- state/risk: active / medium
+- state/risk: done / medium
 - requirements: NFR-10
 - scope: deploy/terraform/bootstrap/, deploy/terraform/envs/, deploy/terraform/modules/cluster/, .github/workflows/terraform.yml, deploy/checks/rebuild.sh, deploy/terraform/**/.terraform.lock.hcl
-- gates: tf-validate: bash -c "for d in bootstrap envs/staging envs/prod; do export TF_DATA_DIR=\"${TMPDIR:-/tmp}/rankforge-tf-${d////-}\"; terraform -chdir=deploy/terraform/$d init -backend=false -input=false >/dev/null && terraform -chdir=deploy/terraform/$d validate || exit 1; done", tf-fmt: terraform -chdir=deploy/terraform fmt -check -recursive, rebuild-ephemeral: bash deploy/checks/rebuild.sh ephemeral, clean-tree: bash scripts/doctor.sh --clean-tree, independent-review: pending
+- gates: tf-validate: bash -c "for d in bootstrap envs/staging envs/prod; do export TF_DATA_DIR=\"${TMPDIR:-/tmp}/rankforge-tf-${d////-}\"; terraform -chdir=deploy/terraform/$d init -backend=false -input=false >/dev/null && terraform -chdir=deploy/terraform/$d validate || exit 1; done", tf-fmt: terraform -chdir=deploy/terraform fmt -check -recursive, rebuild-ephemeral: bash deploy/checks/rebuild.sh ephemeral, clean-tree: bash scripts/doctor.sh --clean-tree, independent-review: pass
 - next: Long-running gate: run with 'genesis gate . <task> --timeout 1800000'.
 
 ### C-BRAND — Owner: brand name and domain registered with DNS delegated to the chosen DNS provider (Q-8); a temporary domain is acceptable
 
-- state/risk: queued / low
+- state/risk: active / low
 - requirements: NFR-6
 - scope: docs/evidence/c-brand.md
 - gates: evidence: bash scripts/check-evidence.sh docs/evidence/c-brand.md, owner-signoff: pending
