@@ -12,7 +12,7 @@ k() { kubectl --context k3d-rankforge "$@"; }
 
 IMG=busybox:1.36
 LABEL=rankforge.io/check=netpol
-cleanup() { k delete pod -A -l "$LABEL" --wait=false >/dev/null 2>&1 || true; }
+cleanup() { k delete pod -A -l "$LABEL" --grace-period=0 --force >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 cleanup   # leftovers from an earlier interrupted run
 
@@ -30,18 +30,31 @@ target data np-data 5432 8080
 target app  np-app  8080
 client app     np-client
 client sandbox np-client
-for ns in data app sandbox; do k -n "$ns" wait --for=condition=Ready pod -l "$LABEL" --timeout=120s >/dev/null; done
+client workers np-client
+client ml      np-client
+
+for ns in data app sandbox workers ml; do k -n "$ns" wait --for=condition=Ready pod -l "$LABEL" --timeout=120s >/dev/null; done
 ip() { k -n "$1" get pod "$2" -o jsonpath='{.status.podIP}'; }
 DATA_IP=$(ip data np-data); APP_IP=$(ip app np-app)
 sleep 5   # give kube-router a moment to program the rules for the new pods
 
 # reach <ns> <pod> <ip> <port>: succeeds if that pod gets "ok" back within 3 seconds.
-reach() { k -n "$1" exec "$2" -- wget -q -T 3 -O- "http://$3:$4/" 2>/dev/null | grep -q ok; }
+# reach <ns> <pod> <host> <port|dns>: prints "open" or "closed". Empty output = the probe itself broke.
+reach() {
+  local cmd="wget -q -T 3 -O /dev/null http://$3:$4/"
+  [ "$4" = dns ] && cmd="timeout 5 nslookup $3"
+  k -n "$1" exec "$2" -- sh -c "$cmd >/dev/null 2>&1 && echo open || echo closed" 2>/dev/null || true
+}
 fails=0
-allow() { if reach "$@"; then echo "  ok    ALLOW $1 -> $3:$4"; else echo "  FAIL  expected ALLOW $1 -> $3:$4"; fails=$((fails+1)); fi; }
-deny()  { if reach "$@"; then echo "  FAIL  expected DENY  $1 -> $3:$4"; fails=$((fails+1)); else echo "  ok    DENY  $1 -> $3:$4"; fi; }
+allow() { r=$(reach "$@"); if [ "$r" = open ];   then echo "  ok    ALLOW $1 -> $3:$4"; else echo "  FAIL  expected ALLOW $1 -> $3:$4 (got: ${r:-probe error})"; fails=$((fails+1)); fi; }
+deny()  { r=$(reach "$@"); if [ "$r" = closed ]; then echo "  ok    DENY  $1 -> $3:$4"; else echo "  FAIL  expected DENY  $1 -> $3:$4 (got: ${r:-probe error})"; fails=$((fails+1)); fi; }
+
 
 echo "netpol.sh: traffic checks"
+allow data np-data 127.0.0.1 5432         # self-check: targets are listening
+allow data np-data 127.0.0.1 8080
+allow app  np-app  127.0.0.1 8080
+
 allow app     np-client "$DATA_IP" 5432   # 1. app may reach the database port
 deny  app     np-client "$DATA_IP" 8080   # 2. ...but no other port in data
 deny  sandbox np-client "$DATA_IP" 5432   # 3. sandbox may not reach data
@@ -53,6 +66,13 @@ deny sandbox   np-client "$APP_IP" 8080
 
 deny data      np-data "$APP_IP" 8080
 
+
+allow workers np-client "$DATA_IP" 5432   # 7. workers is the second allowed namespace
+deny  ml      np-client "$DATA_IP" 5432   # 8. ml has no rules of its own, so only data's wall can block it
+
+allow data    np-data   kubernetes.default.svc.cluster.local dns   # 9. data may look up names
+deny  sandbox np-client kubernetes.default.svc.cluster.local dns   # 10. sandbox may not
+
 echo "netpol.sh: secrets encryption"
 if docker exec k3d-rankforge-server-0 k3s secrets-encrypt status 2>/dev/null | grep -q 'Encryption Status: Enabled'; then
   echo "  ok    Secrets are encrypted at rest"
@@ -62,3 +82,4 @@ fi
 
 [ "$fails" -eq 0 ] || { echo "netpol.sh: $fails check(s) failed" >&2; exit 1; }
 echo "netpol.sh: ok (all network walls hold; Secrets encrypted at rest)"
+

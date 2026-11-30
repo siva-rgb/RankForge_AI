@@ -50,6 +50,7 @@ jobs:
       - uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: bash scripts/check-secrets.sh
 
   push-images:
     needs: [python, web, secrets-scan]
