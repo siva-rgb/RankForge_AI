@@ -25,6 +25,8 @@ if ! k3d cluster list -o json | grep -q "\"name\":\"$CLUSTER\""; then
 fi
 kubectl config use-context "$CTX" >/dev/null
 bash deploy/platform.sh local          # Traefik, cert-manager, namespaces, local HTTPS certificate
+bash deploy/secrets/apply.sh local # decrypt and load the secrets for this environment
+
 kubectl config set-context --current --namespace "$NS" >/dev/null
 
 if [ "${1:-}" != "--ci" ]; then exec tilt up; fi

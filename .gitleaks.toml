@@ -1,0 +1,9 @@
+# Gitleaks settings for RankForge: the built-in rules, plus known false alarms.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Known false positives"
+regexTarget = "match"
+# Tilt tags locally built images as <name>:tilt-<16 hex chars>. That is a build hash, not a secret.
+regexes = ['''tilt-[0-9a-f]{16}''']

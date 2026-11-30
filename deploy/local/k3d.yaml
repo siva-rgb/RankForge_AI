@@ -25,3 +25,6 @@ options:
         nodeFilters: [server:*]
       - arg: --disable=traefik  # Traefik is installed by deploy/platform.sh, same as on GCP
         nodeFilters: [server:*]
+      - arg: --secrets-encryption
+        nodeFilters: [server:*]
+        

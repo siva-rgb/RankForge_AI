@@ -1,0 +1,5 @@
+# SOPS rules: which files get encrypted, with which key, and which parts of them.
+creation_rules:
+  - path_regex: \.enc\.yaml$          # only files ending in .enc.yaml
+    encrypted_regex: ^(data|stringData)$
+    age: age1pzamdjnx5n0aaljkt2gg2l4nw7za66g9nflxhgpgnpp467hy4peq8vdpuw

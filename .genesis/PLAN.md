@@ -4,7 +4,7 @@
 
 - workflow: new-product
 - phase: build
-- plan approval: pending
+- plan approval: Sivananda at 2026-11-29T13:58:47.454Z
 
 ## Tasks
 
@@ -74,7 +74,7 @@
 
 ### F0.6 — Object storage with credentials from the secrets baseline: buckets assets (CDN), corpus-restricted (access-logged), backups (off-cluster); every bucket is in an India region (checked). Now: dev buckets in GCS asia-south1 used from the local cluster; staging/prod buckets created and checked in G1
 
-- state/risk: queued / medium
+- state/risk: active / medium
 - requirements: NFR-11, NFR-3, NFR-5
 - scope: deploy/terraform/modules/storage/, deploy/helm/storage/, deploy/checks/storage.sh
 - gates: storage-dev: bash deploy/checks/storage.sh dev, clean-tree: bash scripts/doctor.sh --clean-tree, independent-review: pending

@@ -1,0 +1,65 @@
+# Network walls between namespaces (TDD §17.1). Once a policy selects a pod,
+# that pod only gets the traffic some policy allows.
+
+# 1. data: deny all traffic in and out by default.
+
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: data
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+# 2. data: allow app and workers to reach Postgres and Redis.
+
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-from-app-workers
+  namespace: data
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name    # label Kubernetes sets on every namespace
+                operator: In
+                values: [app, workers]
+      ports:
+        - { protocol: TCP, port: 5432 }   # Postgres
+        - { protocol: TCP, port: 6379 }   # Redis
+---
+# 3. data: allow DNS lookups (so pods can find each other by name).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns
+  namespace: data
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+          podSelector:
+            matchLabels: { k8s-app: kube-dns }
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+---
+# 4. sandbox: no traffic in or out at all.
+# YOUR PART: write this one. It looks almost exactly like policy 1:
+#   name: deny-all, namespace: sandbox, every pod, both directions.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: 
+  name: deny-all
+  namespace: sandbox
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]

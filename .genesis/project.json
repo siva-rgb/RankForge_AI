@@ -9,7 +9,7 @@
     "non_goals": [],
     "trust_boundary": "local repository",
     "created_at": "2026-11-27T14:12:16.638Z",
-    "updated_at": "2026-11-29T13:56:21.547Z"
+    "updated_at": "2026-11-29T14:01:01.435Z"
   },
   "policy": {
     "ponytail": "full",
@@ -25,7 +25,7 @@
   "lifecycle": {
     "phase": "build",
     "status": "active",
-    "active_task": "F0.7",
+    "active_task": "F0.6",
     "blocker": null,
     "next_action": "Run the task pre-flight."
   },
@@ -104,7 +104,12 @@
       "at": "2026-11-29T13:56:21.546Z",
       "source_hash": "f897c6f504c15b3b0147ed836bffdefaf7f39b8cc9529e8a80d33f50c91cdc8b"
     },
-    "plan_approval": null
+    "plan_approval": {
+      "human": "Sivananda",
+      "reason": "DEC-LOCAL-DEV: develop locally, GCP storage only; staging/prod checks moved to G1",
+      "at": "2026-11-29T13:58:47.454Z",
+      "source_hash": "f897c6f504c15b3b0147ed836bffdefaf7f39b8cc9529e8a80d33f50c91cdc8b"
+    }
   },
   "artifacts": [
     {
@@ -873,9 +878,9 @@
           "status": "pass",
           "evidence": {
             "path": ".genesis/evidence/F0.4-tls-local.json",
-            "source_hash": "b16edb251771d24092caa54913fbaa1e24a1d718ee8e7d6b9e422303ba05d901",
-            "hash": "94a35cc8d347e6ff17351d9b80d70ed4c7507ea2936f2b988c72cc6c7d96f0de",
-            "observed_at": "2026-11-29T13:48:49.521Z"
+            "source_hash": "8c0ab27cb2132858a7afe924b0e35bf8008fcadcb95ef34840d51c447241b9ef",
+            "hash": "493c6cd180aeab8916d8b241b992060c8eb6141c1cb0fb4ae75b4df647b36344",
+            "observed_at": "2026-11-29T13:59:23.032Z"
           }
         },
         {
@@ -885,9 +890,9 @@
           "status": "pass",
           "evidence": {
             "human": "Sivananda",
-            "reason": "Reviewed platform chart, local HTTPS, IAP-only remote access",
-            "source_hash": "b16edb251771d24092caa54913fbaa1e24a1d718ee8e7d6b9e422303ba05d901",
-            "observed_at": "2026-11-29T13:49:16.373Z"
+            "reason": "Independent agent review: no blockers; 7 robustness fixes applied in 6ba5bf8",
+            "source_hash": "8c0ab27cb2132858a7afe924b0e35bf8008fcadcb95ef34840d51c447241b9ef",
+            "observed_at": "2026-11-29T14:00:49.223Z"
           }
         }
       ],
@@ -897,7 +902,7 @@
       "failures": [],
       "limitations": [],
       "created_at": "2026-11-27T18:18:08.709Z",
-      "updated_at": "2026-11-29T13:49:26.356Z"
+      "updated_at": "2026-11-29T14:01:01.434Z"
     },
     {
       "id": "F0.7",
@@ -958,7 +963,7 @@
     {
       "id": "F0.6",
       "outcome": "Object storage with credentials from the secrets baseline: buckets assets (CDN), corpus-restricted (access-logged), backups (off-cluster); every bucket is in an India region (checked). Now: dev buckets in GCS asia-south1 used from the local cluster; staging/prod buckets created and checked in G1",
-      "state": "queued",
+      "state": "active",
       "risk": "medium",
       "owner": null,
       "scope": [
@@ -2632,6 +2637,15 @@
       "task": "F0.4",
       "human": "Sivananda",
       "reason": "Reviewed platform chart, local HTTPS, IAP-only remote access",
+      "revision": null
+    },
+    {
+      "id": "c64245b3-1b04-4f07-8101-63ebf039dbbd",
+      "at": "2026-11-29T14:00:49.223Z",
+      "action": "approve",
+      "task": "F0.4",
+      "human": "Sivananda",
+      "reason": "Independent agent review: no blockers; 7 robustness fixes applied in 6ba5bf8",
       "revision": null
     }
   ],

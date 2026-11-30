@@ -10,7 +10,7 @@ Load the official Ponytail skill at `full`. Verify repository state and baseline
 - mode/profile: init / prototype
 - workflow: new-product / build
 - phase/status: build / active
-- active task: F0.7 — Secrets baseline before any credentialed component: SOPS or Sealed Secrets, default-deny NetworkPolicies for the data namespace, encrypted volumes; no plaintext secrets in git
+- active task: F0.6 — Object storage with credentials from the secrets baseline: buckets assets (CDN), corpus-restricted (access-logged), backups (off-cluster); every bucket is in an India region (checked). Now: dev buckets in GCS asia-south1 used from the local cluster; staging/prod buckets created and checked in G1
 - owner: unassigned
 - blocker: none
 - next action: Run the task pre-flight.
@@ -32,10 +32,10 @@ Load the official Ponytail skill at `full`. Verify repository state and baseline
 
 ## Active evidence and failures
 
-- gates: no-secrets:pending, netpol-local:pending, clean-tree:pending, independent-review:pending
+- gates: storage-dev:pending, clean-tree:pending, independent-review:pending
 - failures: none recorded
 - limitations: none recorded
-- notes: none recorded
+- notes: DEC-CLOUD-GCP: India-region check applies to production (asia-south1); staging is US and holds synthetic data only.
 
 ## Binding context
 
