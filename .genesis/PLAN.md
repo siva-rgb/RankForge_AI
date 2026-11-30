@@ -66,10 +66,10 @@
 
 ### F0.7 — Secrets baseline before any credentialed component: SOPS or Sealed Secrets, default-deny NetworkPolicies for the data namespace, encrypted volumes; no plaintext secrets in git
 
-- state/risk: active / high
+- state/risk: done / high
 - requirements: NFR-6
 - scope: deploy/secrets/, deploy/helm/netpol/, deploy/checks/netpol.sh, .gitleaks.toml
-- gates: no-secrets: gitleaks detect --no-banner, netpol-local: bash deploy/checks/netpol.sh local, clean-tree: bash scripts/doctor.sh --clean-tree, independent-review: pending
+- gates: no-secrets: gitleaks detect --no-banner, netpol-local: bash deploy/checks/netpol.sh local, clean-tree: bash scripts/doctor.sh --clean-tree, independent-review: pass
 - next: Run the task pre-flight.
 
 ### F0.6 — Object storage with credentials from the secrets baseline: buckets assets (CDN), corpus-restricted (access-logged), backups (off-cluster); every bucket is in an India region (checked). Now: dev buckets in GCS asia-south1 used from the local cluster; staging/prod buckets created and checked in G1

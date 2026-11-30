@@ -462,6 +462,64 @@ The owner decided not to buy a domain until after closed beta (DEC-TEMP-DOMAIN).
 
 **Cost now:** about ₹0 (only the state bucket). GCS storage for development stays at a few rupees a month.
 
+### F0.4 completed (2026-11-29)
+
+An independent review found no blockers, and its 7 robustness fixes went in as commit `6ba5bf8`:
+- the IAP tunnel shuts down in the right order;
+- a stale kubeconfig is fetched again;
+- namespaces are kept on uninstall;
+- the kubeconfig file is created private;
+- `tls.sh` connects by hostname.
+
+The owner approved the review gate, and F0.4 was completed.
+
+### F0.7: Secrets and network walls (2026-11-30)
+
+From this task on, **the owner writes the code**. Claude explains each step, gives the code to write, and reviews the result. The task was done in five rounds.
+
+**What was built:**
+- **Encrypted secrets in git (SOPS + age):**
+  - [.sops.yaml](../.sops.yaml) says which files get encrypted, and with which public key.
+  - Secret files are stored as `deploy/secrets/<env>/*.enc.yaml`. Only the values are encrypted, so names stay readable.
+  - The private key stays on the owner's machine at `~/.config/sops/age/keys.txt` and is never committed.
+  - [deploy/secrets/apply.sh](../deploy/secrets/apply.sh) decrypts these files straight into the cluster. Plain values never touch the disk.
+  - [deploy/local/up.sh](../deploy/local/up.sh) calls `apply.sh`, so a new cluster gets its secrets back automatically.
+- **Secrets encrypted at rest:** k3d now starts k3s with `--secrets-encryption`, the same setting the GCP servers use.
+- **Network walls** ([networkpolicies.yaml](../deploy/helm/platform/templates/networkpolicies.yaml), installed by `platform.sh`):
+  - `data` blocks everything by default. Only `app` and `workers` may come in, and only on 5432 (Postgres) and 6379 (Redis). The only thing `data` may send out is DNS lookups.
+  - `sandbox` can send nothing out and receive nothing.
+- **Proof with real traffic:** [deploy/checks/netpol.sh](../deploy/checks/netpol.sh) starts throwaway pods and runs 13 connection checks. They cover:
+  - allowed and blocked traffic;
+  - a self-check that each target is listening;
+  - DNS allowed for `data` and blocked for `sandbox`.
+
+  A probe that can't run counts as a failure, not as "blocked". The script also checks that secrets encryption is on.
+- **Leak guards:**
+  - [.gitleaks.toml](../.gitleaks.toml) keeps gitleaks' standard rules and allows only Tilt's `tilt-<16 hex>` image tags. Those had been false alarms that failed CI since F0.3.
+  - [scripts/check-secrets.sh](../scripts/check-secrets.sh) runs in CI and fails if any file under `deploy/secrets/` is not SOPS-encrypted.
+  - `*.dec.yaml` and `*.plain.yaml` are git-ignored.
+
+**Checked:**
+- Gates passed: `no-secrets` (gitleaks), `netpol-local` and `clean-tree`.
+- Break tests showed the checks catch mistakes. With `app` dropped from policy 2, check 1 failed. With `ml` added, check 8 failed.
+- The independent review said "approve with follow-ups", and its findings 1–7 were fixed in `0dd4856`:
+  - the check could not run twice in a row;
+  - `apply.sh` only worked in an interactive shell;
+  - a broken probe counted as "blocked";
+  - data's incoming wall was untested;
+  - the DNS rule was untested;
+  - there was no plaintext-secret guard;
+  - `apply.sh` did not pin a cluster.
+
+**Lessons from the rounds:**
+- An unsaved editor tab looks done but isn't. Turn on VS Code Auto Save, and check files from the terminal.
+- A "deny" test needs an "allow" control. Without one, a broken test looks like a passing one.
+
+**Recorded on the task for later:**
+- **Limitation:** locally only Secret objects are encrypted at rest. Disk volumes are not. G1 checks GCP disk and bucket encryption.
+- **Notes for F0.5 and F0.6:** the openings Postgres (CloudNativePG) and GCS backups will need through the `data` wall.
+- **Smaller review notes:** for example, keep a backup copy of the age key somewhere safe and offline.
+
 ---
 
 ## Glossary
@@ -476,3 +534,5 @@ The owner decided not to buy a domain until after closed beta (DEC-TEMP-DOMAIN).
 | **CI** | Continuous Integration: automatic checks that run on GitHub's servers every time code is pushed. |
 | **winget** | Windows' built-in command-line app installer. |
 | **uv** | A fast tool that installs Python itself and the project's Python packages. |
+| **SOPS / age** | SOPS encrypts the values in a config file. age is the key pair it uses: the public key can only lock, the private key (`keys.txt`) unlocks. |
+| **NetworkPolicy** | A firewall rule for pods. Once a policy selects a pod, that pod only gets the traffic some policy allows. |

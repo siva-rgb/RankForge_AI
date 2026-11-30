@@ -9,7 +9,7 @@
     "non_goals": [],
     "trust_boundary": "local repository",
     "created_at": "2026-11-27T14:12:16.638Z",
-    "updated_at": "2026-11-29T14:01:01.435Z"
+    "updated_at": "2026-11-30T13:00:10.865Z"
   },
   "policy": {
     "ponytail": "full",
@@ -907,7 +907,7 @@
     {
       "id": "F0.7",
       "outcome": "Secrets baseline before any credentialed component: SOPS or Sealed Secrets, default-deny NetworkPolicies for the data namespace, encrypted volumes; no plaintext secrets in git",
-      "state": "active",
+      "state": "done",
       "risk": "high",
       "owner": null,
       "scope": [
@@ -927,38 +927,64 @@
           "id": "no-secrets",
           "command": "gitleaks detect --no-banner",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "path": ".genesis/evidence/F0.7-no-secrets.json",
+            "source_hash": "cdee8d5c18ee70c759d33137418018ce9681f1d59edcf5bf854345d6600fa2c6",
+            "hash": "f2657155616da55fdae87c70f9adde985282cc295ba8ab37b1d04d865546c0a0",
+            "observed_at": "2026-11-30T12:52:42.074Z"
+          }
         },
         {
           "id": "netpol-local",
           "command": "bash deploy/checks/netpol.sh local",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "path": ".genesis/evidence/F0.7-netpol-local.json",
+            "source_hash": "cdee8d5c18ee70c759d33137418018ce9681f1d59edcf5bf854345d6600fa2c6",
+            "hash": "5a0876d5269d26d6eaa5c9cf48c8732dcd6f73fb5700910355495cca46ed21e6",
+            "observed_at": "2026-11-30T12:52:58.173Z"
+          }
         },
         {
           "id": "clean-tree",
           "command": "bash scripts/doctor.sh --clean-tree",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "path": ".genesis/evidence/F0.7-clean-tree.json",
+            "source_hash": "cdee8d5c18ee70c759d33137418018ce9681f1d59edcf5bf854345d6600fa2c6",
+            "hash": "2d1f9c0960e481543176f1cef1eb3d2859e5fa257d7cf0e7fb46df508ffad3a5",
+            "observed_at": "2026-11-30T12:52:58.396Z"
+          }
         },
         {
           "id": "independent-review",
           "command": "",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "human": "Sivananda",
+            "reason": "Independent agent review: approve with follow-ups; findings 1-7 fixed in 0dd4856; nits and forward risks recorded as notes, encrypted-volumes gap recorded as limitation",
+            "source_hash": "cdee8d5c18ee70c759d33137418018ce9681f1d59edcf5bf854345d6600fa2c6",
+            "observed_at": "2026-11-30T12:59:53.379Z"
+          }
         }
       ],
       "next_action": "Run the task pre-flight.",
       "blocker": null,
-      "notes": [],
+      "notes": [
+        "Scope: NetworkPolicies live in deploy/helm/platform/templates/networkpolicies.yaml (installed by platform.sh with the namespaces), not a separate deploy/helm/netpol chart; also deploy/local/k3d.yaml (--secrets-encryption) and deploy/local/up.sh (calls deploy/secrets/apply.sh).",
+        "Review follow-ups deferred: client-side apply copies stringData into last-applied annotation (consider --server-side); fixed sleep 5 before checks (flake risk only); scope gitleaks allowlist to .genesis/evidence and migrate to [[allowlists]]; helm.sh/resource-policy keep on NetworkPolicies; add an offline backup age recipient.",
+        "Forward (F0.5 CloudNativePG): data default-deny will need egress to kube-apiserver (ipBlock node IP:6443), ingress from operator ns (8000, 5432), data<->data 5432, observability metrics ports (9187, 9121); tighten podSelector {} per workload. F0.6 GCS backups need egress 443 (ipBlock or proxy). Sandbox will need ingress from workers when the runner lands."
+      ],
       "failures": [],
-      "limitations": [],
+      "limitations": [
+        "Encrypted volumes: locally only Secret objects are encrypted at rest (k3s --secrets-encryption; key on the same node). local-path PersistentVolumes are plain files in the k3d Docker volume; host disk encryption is not checked. GCP PD/GCS are encrypted at rest by default; G1 verifies this and decides on CMEK."
+      ],
       "created_at": "2026-11-27T18:18:08.867Z",
-      "updated_at": "2026-11-29T13:41:47.803Z"
+      "updated_at": "2026-11-30T13:00:10.865Z"
     },
     {
       "id": "F0.6",
@@ -2646,6 +2672,15 @@
       "task": "F0.4",
       "human": "Sivananda",
       "reason": "Independent agent review: no blockers; 7 robustness fixes applied in 6ba5bf8",
+      "revision": null
+    },
+    {
+      "id": "acb3e6cd-d20f-4713-9a35-e2d70a6f7c43",
+      "at": "2026-11-30T12:59:53.379Z",
+      "action": "approve",
+      "task": "F0.7",
+      "human": "Sivananda",
+      "reason": "Independent agent review: approve with follow-ups; findings 1-7 fixed in 0dd4856; nits and forward risks recorded as notes, encrypted-volumes gap recorded as limitation",
       "revision": null
     }
   ],

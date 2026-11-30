@@ -1,0 +1,22 @@
+{
+  "task": "F0.7",
+  "gate": "clean-tree",
+  "command": "bash scripts/doctor.sh --clean-tree",
+  "started_at": "2026-11-30T12:52:58.264Z",
+  "observed_at": "2026-11-30T12:52:58.396Z",
+  "exit_code": 0,
+  "signal": null,
+  "stdout": "clean-tree: ok\n",
+  "stderr": "",
+  "revision": {
+    "commit": "0dd485606d8243233874847718e1ab301d898de4",
+    "dirty": true
+  },
+  "source_hash": "cdee8d5c18ee70c759d33137418018ce9681f1d59edcf5bf854345d6600fa2c6",
+  "environment": {
+    "node": "v26.13.1",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "hash": "2d1f9c0960e481543176f1cef1eb3d2859e5fa257d7cf0e7fb46df508ffad3a5"
+}
