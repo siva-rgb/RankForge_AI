@@ -12,9 +12,6 @@ shopt -s nullglob                 # if nothing matches, the list is empty (not t
 files=("$DIR"/*.enc.yaml)
 [ ${#files[@]} -gt 0 ] || { echo "apply.sh: no secrets for $ENV"; exit 0; }
 
-# YOUR PART: loop over "${files[@]}". For each file:
-#   1. decrypt it with sops and pipe the result into: kubectl apply -f -
-#   2. print: apply.sh: applied <file name>     (hint: basename "$f")
 
 for f in "${files[@]}"; do
   # decrypt with sops, pipe into kubectl apply
