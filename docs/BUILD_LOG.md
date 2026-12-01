@@ -583,6 +583,11 @@ The plan was revised the same way as for DEC-LOCAL-DEV, by editing `.genesis/pro
   The SA's key will be made with `gcloud`, not Terraform, so it never lands in Terraform state.
 
   Proved by `terraform plan`: **3 to add** (the bucket, the SA, the permission). Nothing has been applied yet.
+- **Round 2: the first thing created in GCP.** After seeing the cost estimate (about ₹10–20 a month once Postgres is backing up; ₹0 while the bucket is empty), the owner applied the dev root. That created `…-dev-backups`, `rf-dev-backups` and its permission.
+  - **The key.** The owner created the SA key with `gcloud` in a temporary folder outside the repo, piped it through `kubectl create secret --dry-run` into `sops encrypt`, and deleted the temporary file. Only [deploy/secrets/local/backups-gcs.enc.yaml](../deploy/secrets/local/backups-gcs.enc.yaml) exists, encrypted. The SA has exactly one key.
+  - **The check.** The owner wrote [deploy/checks/storage.sh](../deploy/checks/storage.sh), the gate `storage-dev-backups`. For each bucket it checks five things: it's in India, public access is prevented, uniform access is on, versioning is as designed, and there are no `allUsers` or `allAuthenticatedUsers` members. A missing bucket fails.
+
+  Proved by `storage.sh dev backups`: 5 `ok` lines. A made-up bucket name fails with exit code 1.
 
 ---
 
