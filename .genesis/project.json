@@ -9,7 +9,7 @@
     "non_goals": [],
     "trust_boundary": "local repository",
     "created_at": "2026-11-27T14:12:16.638Z",
-    "updated_at": "2026-11-30T13:00:10.865Z"
+    "updated_at": "2026-12-01T13:53:22.737Z"
   },
   "policy": {
     "ponytail": "full",
@@ -101,14 +101,14 @@
       ]
     },
     "plan_check": {
-      "at": "2026-11-29T13:56:21.546Z",
-      "source_hash": "f897c6f504c15b3b0147ed836bffdefaf7f39b8cc9529e8a80d33f50c91cdc8b"
+      "at": "2026-12-01T13:41:16.539Z",
+      "source_hash": "c82ac6e12c3ed0cb359b97742e429785b1d9a807e3a2b59e25425cb7e9761d69"
     },
     "plan_approval": {
       "human": "Sivananda",
-      "reason": "DEC-LOCAL-DEV: develop locally, GCP storage only; staging/prod checks moved to G1",
-      "at": "2026-11-29T13:58:47.454Z",
-      "source_hash": "f897c6f504c15b3b0147ed836bffdefaf7f39b8cc9529e8a80d33f50c91cdc8b"
+      "reason": "DEC-BUCKETS-LATER: F0.6 storage code only; backups bucket created in F0.5; other dev buckets in F0.6b before ingestion",
+      "at": "2026-12-01T13:53:22.731Z",
+      "source_hash": "c82ac6e12c3ed0cb359b97742e429785b1d9a807e3a2b59e25425cb7e9761d69"
     }
   },
   "artifacts": [
@@ -328,6 +328,14 @@
       "status": "accepted",
       "source": null,
       "recorded_at": "2026-11-29T13:41:00.267Z"
+    },
+    {
+      "id": "DEC-BUCKETS-LATER",
+      "title": "Create GCS buckets only when needed",
+      "text": "Owner (2026-12-01): no GCS buckets now. The storage module and dev root are written and validated (F0.6) but not applied. The dev backups bucket is created in F0.5, when Postgres needs it for WAL archiving and the restore drill (under 2 rupees/month at dev size). assets, corpus-restricted and logs are created in a new task F0.6b just before ingestion (S2); the owner is given the apply command then. Staging/prod buckets stay in G1.",
+      "status": "accepted",
+      "source": null,
+      "recorded_at": "2026-12-01T13:41:06.905Z"
     }
   ],
   "knowledge": [],
@@ -988,14 +996,14 @@
     },
     {
       "id": "F0.6",
-      "outcome": "Object storage with credentials from the secrets baseline: buckets assets (CDN), corpus-restricted (access-logged), backups (off-cluster); every bucket is in an India region (checked). Now: dev buckets in GCS asia-south1 used from the local cluster; staging/prod buckets created and checked in G1",
+      "outcome": "Object storage as code: Terraform module deploy/terraform/modules/storage (buckets assets (CDN), corpus-restricted (access-logged), backups (off-cluster), plus their logs bucket; all private, versioned where needed, in the region given) and the dev root deploy/terraform/envs/dev (asia-south1), validated. Nothing is applied now (DEC-BUCKETS-LATER): the dev backups bucket is created in F0.5, the other dev buckets in F0.6b before ingestion, staging/prod buckets in G1",
       "state": "active",
       "risk": "medium",
       "owner": null,
       "scope": [
         "deploy/terraform/modules/storage/",
-        "deploy/helm/storage/",
-        "deploy/checks/storage.sh"
+        "deploy/terraform/envs/dev/",
+        ".github/workflows/terraform.yml"
       ],
       "dependencies": [
         "F0.7"
@@ -1007,8 +1015,15 @@
       ],
       "gates": [
         {
-          "id": "storage-dev",
-          "command": "bash deploy/checks/storage.sh dev",
+          "id": "tf-validate-dev",
+          "command": "bash -c \"export TF_PLUGIN_CACHE_DIR=\\\"${TF_PLUGIN_CACHE_DIR:-$HOME/.cache/rankforge/tf-plugins}\\\" TF_DATA_DIR=\\\"${TMPDIR:-/tmp}/rankforge-tf-envs-dev-validate\\\"; terraform -chdir=deploy/terraform/envs/dev init -backend=false -input=false >/dev/null && terraform -chdir=deploy/terraform/envs/dev validate\"",
+          "mandatory": true,
+          "status": "pending",
+          "evidence": null
+        },
+        {
+          "id": "tf-fmt",
+          "command": "terraform -chdir=deploy/terraform fmt -check -recursive",
           "mandatory": true,
           "status": "pending",
           "evidence": null
@@ -1036,11 +1051,11 @@
       "failures": [],
       "limitations": [],
       "created_at": "2026-11-27T18:18:09.020Z",
-      "updated_at": "2026-11-29T13:41:47.803Z"
+      "updated_at": "2026-12-01T13:41:16.471Z"
     },
     {
       "id": "F0.5",
-      "outcome": "PostgreSQL 16 + pgvector (CloudNativePG or managed) with credentials from the secrets baseline; WAL archiving to the off-cluster backups bucket; Alembic setup run from CD; restore drills within RPO 5 min / RTO 4 h, including restoring the latest prod backup into a scratch namespace; database and backups in an India region (checked by the drill). Now: CloudNativePG on the local cluster, WAL archive to the dev backups bucket (GCS, India), local restore drill; staging/prod drills in G1",
+      "outcome": "PostgreSQL 16 + pgvector (CloudNativePG or managed) with credentials from the secrets baseline; WAL archiving to the off-cluster backups bucket; Alembic setup run from CD; restore drills within RPO 5 min / RTO 4 h, including restoring the latest prod backup into a scratch namespace; database and backups in an India region (checked by the drill). Now: CloudNativePG on the local cluster, WAL archive to the dev backups bucket (GCS, India), local restore drill; staging/prod drills in G1; creates only the dev backups bucket from the F0.6 module, with a service-account credential for it from the secrets baseline (DEC-BUCKETS-LATER), checked to be private and in India by deploy/checks/storage.sh dev backups",
       "state": "queued",
       "risk": "high",
       "owner": null,
@@ -1049,7 +1064,11 @@
         "apps/api/alembic.ini",
         "apps/api/migrations/env.py",
         "deploy/checks/restore-drill.sh",
-        "docs/runbooks/restore.md"
+        "docs/runbooks/restore.md",
+        "deploy/terraform/modules/storage/",
+        "deploy/terraform/envs/dev/",
+        "deploy/checks/storage.sh",
+        "deploy/secrets/"
       ],
       "dependencies": [
         "F0.6",
@@ -1061,6 +1080,13 @@
         "NFR-5"
       ],
       "gates": [
+        {
+          "id": "storage-dev-backups",
+          "command": "bash deploy/checks/storage.sh dev backups",
+          "mandatory": true,
+          "status": "pending",
+          "evidence": null
+        },
         {
           "id": "restore-local",
           "command": "bash deploy/checks/restore-drill.sh local",
@@ -1086,12 +1112,13 @@
       "next_action": "Run the task pre-flight. Long-running: run all of this task's gates in one call from Git Bash with 'genesis gate . <task> --timeout 1800000'.",
       "blocker": null,
       "notes": [
-        "DEC-CLOUD-GCP: India-region check applies to production (asia-south1); staging is US and holds synthetic data only."
+        "DEC-CLOUD-GCP: India-region check applies to production (asia-south1); staging is US and holds synthetic data only.",
+        "DEC-BUCKETS-LATER: apply only the backups bucket (the module selects which buckets to create); the rest wait for F0.6b."
       ],
       "failures": [],
       "limitations": [],
       "created_at": "2026-11-27T18:18:09.186Z",
-      "updated_at": "2026-11-29T13:41:47.803Z"
+      "updated_at": "2026-12-01T13:41:16.471Z"
     },
     {
       "id": "F0.8",
@@ -1637,6 +1664,58 @@
       "updated_at": "2026-11-27T18:36:09.431Z"
     },
     {
+      "id": "F0.6b",
+      "outcome": "Remaining dev buckets created before ingestion (DEC-BUCKETS-LATER): assets, corpus-restricted (access-logged) and their logs bucket in GCS asia-south1 from the F0.6 module; every dev bucket checked private and in India by deploy/checks/storage.sh dev",
+      "state": "queued",
+      "risk": "low",
+      "owner": null,
+      "scope": [
+        "deploy/terraform/envs/dev/",
+        "deploy/terraform/modules/storage/",
+        "deploy/checks/storage.sh"
+      ],
+      "dependencies": [
+        "F0.5"
+      ],
+      "requirements": [
+        "NFR-11",
+        "NFR-3",
+        "NFR-5"
+      ],
+      "gates": [
+        {
+          "id": "storage-dev",
+          "command": "bash deploy/checks/storage.sh dev",
+          "mandatory": true,
+          "status": "pending",
+          "evidence": null
+        },
+        {
+          "id": "clean-tree",
+          "command": "bash scripts/doctor.sh --clean-tree",
+          "mandatory": true,
+          "status": "pending",
+          "evidence": null
+        },
+        {
+          "id": "independent-review",
+          "command": "",
+          "mandatory": true,
+          "status": "pending",
+          "evidence": null
+        }
+      ],
+      "next_action": "Run the task pre-flight. Show the cost and get the owner go-ahead before terraform apply.",
+      "blocker": null,
+      "notes": [
+        "Owner asked to be given the apply command when ingestion is about to start."
+      ],
+      "failures": [],
+      "limitations": [],
+      "created_at": "2026-12-01T13:41:16.471Z",
+      "updated_at": "2026-12-01T13:41:16.471Z"
+    },
+    {
       "id": "S2",
       "outcome": "Slice S2 (placeholder): source registry + tier gate + takedown, ingestion, retriever, generation pipeline with Verifier registry + Blind Solver, sandbox, review console, publishing, admin shell",
       "state": "blocked",
@@ -1649,7 +1728,8 @@
         "F1.6",
         "C-LEGAL",
         "C-CONTENT",
-        "C-SME-PHY"
+        "C-SME-PHY",
+        "F0.6b"
       ],
       "requirements": [
         "FR-4",
@@ -1703,7 +1783,7 @@
       "failures": [],
       "limitations": [],
       "created_at": "2026-11-27T18:18:11.344Z",
-      "updated_at": "2026-11-27T18:25:19.043Z"
+      "updated_at": "2026-12-01T13:41:16.471Z"
     },
     {
       "id": "C-PRD",

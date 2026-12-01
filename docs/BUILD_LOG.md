@@ -520,6 +520,35 @@ From this task on, **the owner writes the code**. Claude explains each step, giv
 - **Notes for F0.5 and F0.6:** the openings Postgres (CloudNativePG) and GCS backups will need through the `data` wall.
 - **Smaller review notes:** for example, keep a backup copy of the age key somewhere safe and offline.
 
+### F0.6: Storage buckets (started 2026-11-30)
+
+The owner writes the code, one round at a time. This entry gets a line after each round.
+
+- **Round 1: storage module.** The owner wrote [deploy/terraform/modules/storage/](../deploy/terraform/modules/storage/), which describes:
+  - three buckets, `assets`, `corpus-restricted` and `backups`, all created from one table with `for_each`;
+  - a `logs` bucket that receives `corpus-restricted`'s access logs and deletes them after 90 days.
+
+  Every bucket is private and can never be made public. `corpus-restricted` and `backups` keep old versions of files. The module also outputs the bucket names.
+
+  Proved by `terraform fmt` and `terraform validate`. Nothing has been created in GCP yet, and nothing has been spent.
+- **Round 2: the dev environment.** The owner wrote [deploy/terraform/envs/dev/main.tf](../deploy/terraform/envs/dev/main.tf). It uses the module with env `dev` in `asia-south1`, keeps its state under `envs/dev` in the state bucket, and outputs the bucket names. It also uses the same provider lock file as staging. `envs/dev` was added to the CI validate list.
+
+  `terraform plan` showed 5 resources, all in Mumbai and all private, at an estimated cost under ₹10 a month. Lessons from this round:
+  - a `module` block builds resources; an `output` block only shows a value;
+  - names in references must match exactly (`logs_bucket`, not `log_bucket`);
+  - copying the lock file lets `init` use the cached provider when the download keeps failing.
+
+  **The owner chose not to apply yet** (see the next entry).
+
+### Plan change: create GCS buckets only when needed (DEC-BUCKETS-LATER, 2026-12-01)
+
+**Owner decision:** no buckets now. The storage code is written and validated, but not applied. Postgres needs the `backups` bucket for its continuous backups and its restore drill, so:
+- **F0.6** now only covers the storage code. Its gates are `tf-validate-dev`, `tf-fmt`, `clean-tree` and the review. The old `storage-dev` gate moved to F0.6b.
+- **F0.5** (Postgres) creates **only the `backups` bucket**, plus the cluster's credential for it. Its new gate `storage.sh dev backups` checks that the bucket is private and in India.
+- The new **F0.6b**, just before ingestion (S2), creates `assets`, `corpus-restricted` and `logs`, and checks every dev bucket. S2 now depends on it. The owner gets the apply command at that point.
+
+The plan was revised the same way as for DEC-LOCAL-DEV, by editing `.genesis/project.json` directly, and the owner re-approves it.
+
 ---
 
 ## Glossary

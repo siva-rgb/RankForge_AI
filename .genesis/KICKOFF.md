@@ -10,11 +10,11 @@ Load the official Ponytail skill at `full`. Verify repository state and baseline
 - mode/profile: init / prototype
 - workflow: new-product / build
 - phase/status: build / active
-- active task: F0.6 — Object storage with credentials from the secrets baseline: buckets assets (CDN), corpus-restricted (access-logged), backups (off-cluster); every bucket is in an India region (checked). Now: dev buckets in GCS asia-south1 used from the local cluster; staging/prod buckets created and checked in G1
+- active task: F0.6 — Object storage as code: Terraform module deploy/terraform/modules/storage (buckets assets (CDN), corpus-restricted (access-logged), backups (off-cluster), plus their logs bucket; all private, versioned where needed, in the region given) and the dev root deploy/terraform/envs/dev (asia-south1), validated. Nothing is applied now (DEC-BUCKETS-LATER): the dev backups bucket is created in F0.5, the other dev buckets in F0.6b before ingestion, staging/prod buckets in G1
 - owner: unassigned
 - blocker: none
 - next action: Run the task pre-flight.
-- source hash: cdee8d5c18ee70c759d33137418018ce9681f1d59edcf5bf854345d6600fa2c6
+- source hash: dfe31e314e675809aac716f3cdc8b43aa752fb8e80577a56094f594206511dd3
 - phase instruction: Implement only the active task and prove it against current sources.
 - specification: SPEC.md / approved
 - requirements: AC-1, AC-10, AC-11, AC-12, AC-13, AC-14, AC-15, AC-16, AC-17, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-8, AC-9, FR-1, FR-10, FR-11, FR-12, FR-13, FR-14, FR-15, FR-16, FR-17, FR-18, FR-19, FR-2, FR-20, FR-21, FR-22, FR-23, FR-24, FR-25, FR-26, FR-27, FR-28, FR-29, FR-3, FR-30, FR-31, FR-32, FR-33, FR-4, FR-5, FR-6, FR-7, FR-8, FR-9, NFR-1, NFR-10, NFR-11, NFR-2, NFR-3, NFR-4, NFR-5, NFR-6, NFR-7, NFR-8, NFR-9
@@ -33,14 +33,14 @@ Load the official Ponytail skill at `full`. Verify repository state and baseline
 
 ## Active evidence and failures
 
-- gates: storage-dev:pending, clean-tree:pending, independent-review:pending
+- gates: tf-validate-dev:pending, tf-fmt:pending, clean-tree:pending, independent-review:pending
 - failures: none recorded
 - limitations: none recorded
 - notes: DEC-CLOUD-GCP: India-region check applies to production (asia-south1); staging is US and holds synthetic data only.
 
 ## Binding context
 
-- decisions: DECISION-42389fd3: JEE Main first, multi-exam by design, DECISION-5fa211fd: Per-exam cost-recovery pricing as config, DECISION-0a46de34: Two engineers, vertical slices, production-grade from S0, DECISION-32171ab1: Cloud-agnostic means portable building blocks, DECISION-739554f4: Verifier registry and Blind Solver, DECISION-ec5993b1: Staged learner model Elo then IRT then BKT, DECISION-07dea89d: Content licence-tier policy, DEC-CLOUD-GCP: Cloud: GCP; staging in a US region, production in asia-south1 (Mumbai), DEC-LOCAL-FIRST: Local-first: no cloud billing until Cloud go-live before closed beta (June 2027), DEC-LOCAL-THEN-GCP: Each feature: build and test locally, then promote to GCP (supersedes DEC-LOCAL-FIRST), DEC-TEMP-DOMAIN: Temporary sslip.io hostnames until after beta, DEC-LOCAL-DEV: Develop fully locally; GCP only for storage until go-live
+- decisions: DECISION-42389fd3: JEE Main first, multi-exam by design, DECISION-5fa211fd: Per-exam cost-recovery pricing as config, DECISION-0a46de34: Two engineers, vertical slices, production-grade from S0, DECISION-32171ab1: Cloud-agnostic means portable building blocks, DECISION-739554f4: Verifier registry and Blind Solver, DECISION-ec5993b1: Staged learner model Elo then IRT then BKT, DECISION-07dea89d: Content licence-tier policy, DEC-CLOUD-GCP: Cloud: GCP; staging in a US region, production in asia-south1 (Mumbai), DEC-LOCAL-FIRST: Local-first: no cloud billing until Cloud go-live before closed beta (June 2027), DEC-LOCAL-THEN-GCP: Each feature: build and test locally, then promote to GCP (supersedes DEC-LOCAL-FIRST), DEC-TEMP-DOMAIN: Temporary sslip.io hostnames until after beta, DEC-LOCAL-DEV: Develop fully locally; GCP only for storage until go-live, DEC-BUCKETS-LATER: Create GCS buckets only when needed
 - invariants: INVARIANT-b26e2448: On Windows, Genesis gates must be run from Git Bash: from PowerShell, cmd.exe resolves bash to the WSL launcher and every bash gate fails. scripts/doctor.sh asserts MSYSTEM on Windows only; macOS, Linux and CI need no special shell.; INVARIANT-a3c57567: Gates must leave no files in the working tree (caches, TF_DATA_DIR, logs and ephemeral state live outside the repo), because any file change makes earlier gate proofs stale. Run all of a task's gates in one genesis gate call after the last edit, and approve independent-review last.; INVARIANT-bbbe01c6: An independent-review gate is approved only by someone other than the task's author (approver != author). Genesis cannot enforce this while task owner is null, so it is a working rule.
 - assumptions: ASSUMPTION-e19bd228: SME review capacity is supplied through the owner's personal contacts and is not a blocker for now (D-8). [open]; ASSUMPTION-8d6c73c3: Fine-tuning thresholds (indicative 30-50k approved items) are tentative and decided at implementation (D-9). [open]; ASSUMPTION-35b00d1e: AC-17 (NTA bulletin pattern re-check) blocks launch, as the approved SPEC says ('applied before launch'): task L depends on FL.5. If the bulletin lands after mid-Nov 2027, launch slips. Owner to confirm, or amend SPEC AC-17 to allow a post-launch patch. [open]
 - knowledge: none recorded
