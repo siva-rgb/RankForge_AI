@@ -549,6 +549,21 @@ The owner writes the code, one round at a time. This entry gets a line after eac
 
 The plan was revised the same way as for DEC-LOCAL-DEV, by editing `.genesis/project.json` directly, and the owner re-approves it.
 
+### F0.6: Storage buckets (continued, 2026-12-01)
+
+- **Round 3: review fixes.** The owner changed the module in four ways:
+  - a `buckets` input (a validated `set(string)`) chooses which buckets to create, and dev sets `buckets = ["backups"]` until F0.6b;
+  - the `logs` bucket and its log-writer permission are created only when a chosen bucket is logged, using `count = local.any_logged ? 1 : 0`, so `backups` no longer depends on them;
+  - versioned buckets delete old versions after `noncurrent_days` (30), so backups that Postgres has deleted stop being billed;
+  - `logs_bucket` uses `one(...)` and is `null` when there's no logs bucket.
+
+  The README now lists `envs/dev` and the storage module.
+
+  Proved by `terraform plan`: **1 to add**, only `…-dev-backups`, private, in Mumbai, with the 30-day rule for old versions. Lessons from this round:
+  - `for_each` and `count` can't be used on the same resource;
+  - a resource with `count` becomes a list, so references use `[0]`;
+  - save every tab, or write from the terminal, and check what's on disk before running anything.
+
 ---
 
 ## Glossary

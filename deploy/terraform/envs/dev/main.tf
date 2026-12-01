@@ -22,13 +22,9 @@ module "storage" {
   project_id    = var.project_id
   env           = "dev"
   location      = "asia-south1"
-  force_destroy = true # dev only: lets `terraform destroy` remove buckets that still hold files
+  force_destroy = true        # dev only: lets `terraform destroy` remove buckets that still hold files
+  buckets       = ["backups"] # DEC-BUCKETS-LATER: only backups for F0.5; F0.6b removes this line to create the rest
 }
-
-# YOUR PART: two outputs that pass the module's outputs through.
-#   output "buckets"     -> the module's bucket_names
-#   output "logs_bucket" -> the module's logs_bucket
-# Hint: a module's output is read as module.<module name>.<output name>
 
 output "buckets" { value = module.storage.bucket_names }
 

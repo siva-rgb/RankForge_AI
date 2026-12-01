@@ -24,3 +24,5 @@ Admin access (SSH and the Kubernetes API) is reachable only through Google IAP, 
 ## Tips
 - Set `TF_PLUGIN_CACHE_DIR="$HOME/.cache/rankforge/tf-plugins"` in `~/.bashrc`. The Google provider is then downloaded once, not per root, which helps on flaky connections.
 - `.terraform.lock.hcl` is committed for each root. Never commit `*.tfstate` or `.terraform/`.
+| `envs/dev/` | GCS buckets only, in `asia-south1` (no servers, DEC-LOCAL-DEV). `backups` is created in F0.5, the rest in F0.6b (DEC-BUCKETS-LATER). Applied by a human, never by CI | `gs://<project>-tfstate/envs/dev` |
+| `modules/storage/` | The bucket module: assets, corpus-restricted (access-logged), backups, and the logs bucket; `buckets` selects which to create | — |
