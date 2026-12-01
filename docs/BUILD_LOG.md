@@ -571,6 +571,19 @@ The plan was revised the same way as for DEC-LOCAL-DEV, by editing `.genesis/pro
   - Noted on G1: prod backup protection and a private CDN origin for `assets`.
   - **Nothing has been created in GCP. Spend so far: ₹0.**
 
+### F0.5: Postgres and its backups (started 2026-12-01)
+
+**Design:**
+- CloudNativePG 1.30, with the **Barman Cloud Plugin** for backups to GCS. The built-in GCS backups are deprecated and will be removed in 1.31.
+- The standard Postgres 16 image, which already includes pgvector.
+- A read-only check of the org policies found that service-account keys are allowed and the log-writer group is allowed. The second result also clears F0.6b's first open question.
+
+- **Round 1: a backups identity.** The owner added a **service account** (`rf-dev-backups`) to the storage module. It has one permission, `roles/storage.objectAdmin`, on the backups bucket only, and like the logs bucket it uses `count`: it exists only when `backups` is chosen. Its email is passed out as `backups_sa_email`.
+
+  The SA's key will be made with `gcloud`, not Terraform, so it never lands in Terraform state.
+
+  Proved by `terraform plan`: **3 to add** (the bucket, the SA, the permission). Nothing has been applied yet.
+
 ---
 
 ## Glossary

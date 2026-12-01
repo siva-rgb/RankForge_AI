@@ -77,3 +77,17 @@ resource "google_storage_bucket" "bucket" {
 
   depends_on = [google_storage_bucket_iam_member.log_writer]
 }
+
+# Identity Postgres (CloudNativePG + Barman Cloud) uses to write backups. Only exists when backups is chosen.
+resource "google_service_account" "backups" {
+  count        = contains(var.buckets, "backups") ? 1 : 0
+  account_id   = "rf-${var.env}-backups"
+  display_name = "RankForge ${var.env} Postgres backups"
+}
+# The backups SA may read, write and delete files in the backups bucket, and nothing else.
+resource "google_storage_bucket_iam_member" "backups_writer" {
+  count  = contains(var.buckets, "backups") ? 1 : 0
+  bucket = google_storage_bucket.bucket["backups"].name
+  role   = "roles/storage.objectAdmin"
+  member = google_service_account.backups[0].member
+}

@@ -29,3 +29,5 @@ module "storage" {
 output "buckets" { value = module.storage.bucket_names }
 
 output "logs_bucket" { value = module.storage.logs_bucket }
+
+output "backups_sa_email" { value = module.storage.backups_sa_email }
