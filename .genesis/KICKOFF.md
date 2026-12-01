@@ -10,11 +10,11 @@ Load the official Ponytail skill at `full`. Verify repository state and baseline
 - mode/profile: init / prototype
 - workflow: new-product / build
 - phase/status: build / active
-- active task: F0.6 — Object storage as code: Terraform module deploy/terraform/modules/storage (buckets assets (CDN), corpus-restricted (access-logged), backups (off-cluster), plus their logs bucket; all private, versioned where needed, in the region given) and the dev root deploy/terraform/envs/dev (asia-south1), validated. Nothing is applied now (DEC-BUCKETS-LATER): the dev backups bucket is created in F0.5, the other dev buckets in F0.6b before ingestion, staging/prod buckets in G1
+- active task: F0.5 — PostgreSQL 16 + pgvector (CloudNativePG or managed) with credentials from the secrets baseline; WAL archiving to the off-cluster backups bucket; Alembic setup run from CD; restore drills within RPO 5 min / RTO 4 h, including restoring the latest prod backup into a scratch namespace; database and backups in an India region (checked by the drill). Now: CloudNativePG on the local cluster, WAL archive to the dev backups bucket (GCS, India), local restore drill; staging/prod drills in G1; creates only the dev backups bucket from the F0.6 module, with a service-account credential for it from the secrets baseline (DEC-BUCKETS-LATER), checked to be private and in India by deploy/checks/storage.sh dev backups
 - owner: unassigned
 - blocker: none
-- next action: Run the task pre-flight.
-- source hash: dfe31e314e675809aac716f3cdc8b43aa752fb8e80577a56094f594206511dd3
+- next action: Run the task pre-flight. Long-running: run all of this task's gates in one call from Git Bash with 'genesis gate . <task> --timeout 1800000'.
+- source hash: bc311ddb291935c2986d0de27e9afd93f9ed443ac861930fcc7ad1bcec071e57
 - phase instruction: Implement only the active task and prove it against current sources.
 - specification: SPEC.md / approved
 - requirements: AC-1, AC-10, AC-11, AC-12, AC-13, AC-14, AC-15, AC-16, AC-17, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-8, AC-9, FR-1, FR-10, FR-11, FR-12, FR-13, FR-14, FR-15, FR-16, FR-17, FR-18, FR-19, FR-2, FR-20, FR-21, FR-22, FR-23, FR-24, FR-25, FR-26, FR-27, FR-28, FR-29, FR-3, FR-30, FR-31, FR-32, FR-33, FR-4, FR-5, FR-6, FR-7, FR-8, FR-9, NFR-1, NFR-10, NFR-11, NFR-2, NFR-3, NFR-4, NFR-5, NFR-6, NFR-7, NFR-8, NFR-9
@@ -30,13 +30,14 @@ Load the official Ponytail skill at `full`. Verify repository state and baseline
 - C-BRAND: Owner: brand name and domain registered with DNS delegated to the chosen DNS provider (Q-8); a temporary domain is acceptable · proof: .genesis/evidence/C-BRAND-evidence.json, owner-signoff:pass
 - F0.4: k3s (local k3d now; one GCP VM per env at go-live, G1) with TDD §17.1 namespaces, Traefik, cert-manager; HTTPS with HTTP->HTTPS redirect proven locally; Let's Encrypt HTTPS in staging and production proven in G1 · proof: .genesis/evidence/F0.4-tls-local.json, independent-review:pass
 - F0.7: Secrets baseline before any credentialed component: SOPS or Sealed Secrets, default-deny NetworkPolicies for the data namespace, encrypted volumes; no plaintext secrets in git · proof: .genesis/evidence/F0.7-no-secrets.json, .genesis/evidence/F0.7-netpol-local.json, .genesis/evidence/F0.7-clean-tree.json, independent-review:pass
+- F0.6: Object storage as code: Terraform module deploy/terraform/modules/storage (buckets assets (CDN), corpus-restricted (access-logged), backups (off-cluster), plus their logs bucket; all private, versioned where needed, in the region given) and the dev root deploy/terraform/envs/dev (asia-south1), validated. Nothing is applied now (DEC-BUCKETS-LATER): the dev backups bucket is created in F0.5, the other dev buckets in F0.6b before ingestion, staging/prod buckets in G1 · proof: .genesis/evidence/F0.6-tf-validate-dev.json, .genesis/evidence/F0.6-tf-fmt.json, .genesis/evidence/F0.6-clean-tree.json, independent-review:pass
 
 ## Active evidence and failures
 
-- gates: tf-validate-dev:pending, tf-fmt:pending, clean-tree:pending, independent-review:pending
+- gates: storage-dev-backups:pending, restore-local:pending, clean-tree:pending, independent-review:pending
 - failures: none recorded
 - limitations: none recorded
-- notes: DEC-CLOUD-GCP: India-region check applies to production (asia-south1); staging is US and holds synthetic data only.
+- notes: DEC-CLOUD-GCP: India-region check applies to production (asia-south1); staging is US and holds synthetic data only.; DEC-BUCKETS-LATER: apply only the backups bucket (the module selects which buckets to create); the rest wait for F0.6b.; From F0.6 review: backups writer = service account with roles/storage.objectAdmin on the backups bucket only (key in SOPS); data NetworkPolicy needs egress to storage.googleapis.com:443 for WAL archiving.
 
 ## Binding context
 

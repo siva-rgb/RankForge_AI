@@ -564,6 +564,13 @@ The plan was revised the same way as for DEC-LOCAL-DEV, by editing `.genesis/pro
   - a resource with `count` becomes a list, so references use `[0]`;
   - save every tab, or write from the terminal, and check what's on disk before running anything.
 
+- **Completed (2026-12-01).** Every gate passed on `aa16b5a`: `tf-validate-dev`, `tf-fmt`, `clean-tree`, and `independent-review` (approved by the owner).
+  - The reviewer's verdict was "approve with follow-ups". Findings 1, 4, 5 and 6 were fixed in Round 3.
+  - Before F0.6b's apply: check the org policy on the log-writer group, and choose between GCS usage logs and Cloud Audit Data Access logs for "who read the corpus".
+  - Noted on F0.5: the backups service account and the network opening to GCS.
+  - Noted on G1: prod backup protection and a private CDN origin for `assets`.
+  - **Nothing has been created in GCP. Spend so far: ₹0.**
+
 ---
 
 ## Glossary

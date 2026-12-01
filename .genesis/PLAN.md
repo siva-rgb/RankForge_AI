@@ -74,15 +74,15 @@
 
 ### F0.6 — Object storage as code: Terraform module deploy/terraform/modules/storage (buckets assets (CDN), corpus-restricted (access-logged), backups (off-cluster), plus their logs bucket; all private, versioned where needed, in the region given) and the dev root deploy/terraform/envs/dev (asia-south1), validated. Nothing is applied now (DEC-BUCKETS-LATER): the dev backups bucket is created in F0.5, the other dev buckets in F0.6b before ingestion, staging/prod buckets in G1
 
-- state/risk: active / medium
+- state/risk: done / medium
 - requirements: NFR-11, NFR-3, NFR-5
 - scope: deploy/terraform/modules/storage/, deploy/terraform/envs/dev/, .github/workflows/terraform.yml
-- gates: tf-validate-dev: bash -c "export TF_PLUGIN_CACHE_DIR=\"${TF_PLUGIN_CACHE_DIR:-$HOME/.cache/rankforge/tf-plugins}\" TF_DATA_DIR=\"${TMPDIR:-/tmp}/rankforge-tf-envs-dev-validate\"; terraform -chdir=deploy/terraform/envs/dev init -backend=false -input=false >/dev/null && terraform -chdir=deploy/terraform/envs/dev validate", tf-fmt: terraform -chdir=deploy/terraform fmt -check -recursive, clean-tree: bash scripts/doctor.sh --clean-tree, independent-review: pending
+- gates: tf-validate-dev: bash -c "export TF_PLUGIN_CACHE_DIR=\"${TF_PLUGIN_CACHE_DIR:-$HOME/.cache/rankforge/tf-plugins}\" TF_DATA_DIR=\"${TMPDIR:-/tmp}/rankforge-tf-envs-dev-validate\"; terraform -chdir=deploy/terraform/envs/dev init -backend=false -input=false >/dev/null && terraform -chdir=deploy/terraform/envs/dev validate", tf-fmt: terraform -chdir=deploy/terraform fmt -check -recursive, clean-tree: bash scripts/doctor.sh --clean-tree, independent-review: pass
 - next: Run the task pre-flight.
 
 ### F0.5 — PostgreSQL 16 + pgvector (CloudNativePG or managed) with credentials from the secrets baseline; WAL archiving to the off-cluster backups bucket; Alembic setup run from CD; restore drills within RPO 5 min / RTO 4 h, including restoring the latest prod backup into a scratch namespace; database and backups in an India region (checked by the drill). Now: CloudNativePG on the local cluster, WAL archive to the dev backups bucket (GCS, India), local restore drill; staging/prod drills in G1; creates only the dev backups bucket from the F0.6 module, with a service-account credential for it from the secrets baseline (DEC-BUCKETS-LATER), checked to be private and in India by deploy/checks/storage.sh dev backups
 
-- state/risk: queued / high
+- state/risk: active / high
 - requirements: NFR-3, AC-11, NFR-5
 - scope: deploy/helm/postgres/, apps/api/alembic.ini, apps/api/migrations/env.py, deploy/checks/restore-drill.sh, docs/runbooks/restore.md, deploy/terraform/modules/storage/, deploy/terraform/envs/dev/, deploy/checks/storage.sh, deploy/secrets/
 - gates: storage-dev-backups: bash deploy/checks/storage.sh dev backups, restore-local: bash deploy/checks/restore-drill.sh local, clean-tree: bash scripts/doctor.sh --clean-tree, independent-review: pending
