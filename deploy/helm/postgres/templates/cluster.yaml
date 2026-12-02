@@ -1,0 +1,23 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: pg
+spec:
+  instances: {{.Values.instances}}
+  imageName: {{.Values.image}}
+  storage:
+    size: {{.Values.storage}}
+  postgresql:
+    parameters:
+      archive_timeout: "5min" # RPO: ship a WAL file at least every 5 minutes
+  bootstrap:
+    initdb:
+      database: rankforge
+      owner: rankforge
+      postInitApplicationSQL:
+        - CREATE EXTENSION IF NOT EXISTS vector;
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: backups

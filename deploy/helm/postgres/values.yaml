@@ -1,0 +1,9 @@
+image: ghcr.io/cloudnative-pg/postgresql:16.16-standard-trixie # PG 16; "standard" images include pgvector
+instances: 1          # local: one; staging/prod set more in G1
+storage: 5Gi
+backups:
+  destinationPath: "" # set by the installer: gs://<project>-<env>-backups/<env>
+  secret: backups-gcs # the SOPS secret from Round 2
+  key: gcs.json
+  retention: 14d      # base backups + WAL older than this are deleted by barman
+  schedule: "0 0 2 * * *" # daily at 02:00 (CloudNativePG cron has a seconds field first)

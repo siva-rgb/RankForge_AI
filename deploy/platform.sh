@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Installs the cluster baseline (F0.4): Traefik + cert-manager in "edge", the TDD §17.1 namespaces,
 # certificate issuers, and the site certificate.
+# CloudNativePG + Barman Cloud plugin in cnpg-system.
 #   bash deploy/platform.sh local      k3d cluster, self-signed local CA, host rankforge.localhost
 #   bash deploy/platform.sh staging    GCP VM from Terraform, Let's Encrypt, host <ip>.sslip.io
 #   bash deploy/platform.sh prod       same, production
@@ -10,6 +11,8 @@ set -euo pipefail
 
 TRAEFIK_CHART=43.0.0
 CERT_MANAGER_CHART=v1.21.3
+CNPG_CHART=0.29.2         # CloudNativePG operator 1.30.2
+BARMAN_PLUGIN_CHART=0.9.0 # Barman Cloud Plugin v0.16.0 (needs cert-manager; must share the operator's namespace)
 
 ENV="${1:-}"
 case "$ENV" in local|staging|prod) ;; *) echo "usage: platform.sh local|staging|prod" >&2; exit 2;; esac
@@ -28,10 +31,17 @@ fi
 
 helm repo add traefik https://traefik.github.io/charts --force-update >/dev/null
 helm repo add jetstack https://charts.jetstack.io --force-update >/dev/null
+helm repo add cnpg https://cloudnative-pg.github.io/charts --force-update >/dev/null
 
 echo "platform.sh: cert-manager $CERT_MANAGER_CHART"
 helm upgrade --install cert-manager jetstack/cert-manager "${KUBECTX[@]}" --version "$CERT_MANAGER_CHART" \
   --namespace edge --create-namespace -f "$CHART/cert-manager-values.yaml" --wait --timeout 10m >/dev/null
+
+echo "platform.sh: cloudnative-pg $CNPG_CHART, barman-cloud plugin $BARMAN_PLUGIN_CHART"
+helm upgrade --install cnpg cnpg/cloudnative-pg "${KUBECTX[@]}" --version "$CNPG_CHART" \
+  --namespace cnpg-system --create-namespace --wait --timeout 10m >/dev/null
+helm upgrade --install plugin-barman-cloud cnpg/plugin-barman-cloud "${KUBECTX[@]}" --version "$BARMAN_PLUGIN_CHART" \
+  --namespace cnpg-system --wait --timeout 10m >/dev/null
 
 echo "platform.sh: traefik $TRAEFIK_CHART"
 helm upgrade --install traefik traefik/traefik "${KUBECTX[@]}" --version "$TRAEFIK_CHART" \

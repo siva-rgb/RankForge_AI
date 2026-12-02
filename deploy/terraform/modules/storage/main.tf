@@ -91,3 +91,12 @@ resource "google_storage_bucket_iam_member" "backups_writer" {
   role   = "roles/storage.objectAdmin"
   member = google_service_account.backups[0].member
 }
+
+# Barman checks the bucket exists before writing (storage.buckets.get), which objectAdmin doesn't include.
+# legacyBucketReader adds only "see this bucket and list its files", on this bucket only.
+resource "google_storage_bucket_iam_member" "backups_bucket_reader" {
+  count  = contains(var.buckets, "backups") ? 1 : 0
+  bucket = google_storage_bucket.bucket["backups"].name
+  role   = "roles/storage.legacyBucketReader"
+  member = google_service_account.backups[0].member
+}

@@ -1,0 +1,17 @@
+# Where backups go: the GCS backups bucket, using the backups SA key.
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: backups
+spec:
+  retentionPolicy: {{ .Values.backups.retention | quote }}
+  configuration:
+    destinationPath: {{ required "backups.destinationPath is required" .Values.backups.destinationPath | quote }}
+    googleCredentials:
+      applicationCredentials:
+        name: {{ .Values.backups.secret }}
+        key: {{ .Values.backups.key }}
+    wal:
+      compression: gzip
+    data:
+      compression: gzip

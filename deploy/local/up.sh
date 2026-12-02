@@ -11,7 +11,7 @@ CTX="k3d-$CLUSTER"
 NS=app
 
 need() { command -v "$1" >/dev/null || { echo "up.sh: $1 not found (run bash scripts/doctor.sh)" >&2; exit 1; }; }
-for t in docker k3d kubectl tilt helm; do need "$t"; done
+for t in docker k3d kubectl tilt helm gcloud; do need "$t"; done
 docker info >/dev/null 2>&1 || { echo "up.sh: Docker is not running; start Docker Desktop" >&2; exit 1; }
 
 if [ "${1:-}" = "--down" ]; then
@@ -26,6 +26,13 @@ fi
 kubectl config use-context "$CTX" >/dev/null
 bash deploy/platform.sh local          # Traefik, cert-manager, namespaces, local HTTPS certificate
 bash deploy/secrets/apply.sh local # decrypt and load the secrets for this environment
+
+P="$(gcloud config get-value project 2>/dev/null)"
+[ -n "$P" ] || { echo "up.sh: no gcloud project set (gcloud config set project <id>)" >&2; exit 1; }
+helm upgrade --install postgres deploy/helm/postgres --kube-context "$CTX" --namespace data \
+  --set backups.destinationPath="gs://$P-dev-backups/local" --wait --timeout 10m >/dev/null
+kubectl --context "$CTX" -n data wait cluster/pg --for=condition=Ready --timeout=10m >/dev/null
+echo "up.sh: postgres ready (WAL archiving to gs://$P-dev-backups/local)"
 
 kubectl config set-context --current --namespace "$NS" >/dev/null
 

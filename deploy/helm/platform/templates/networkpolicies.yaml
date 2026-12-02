@@ -62,3 +62,44 @@ metadata:
 spec:
   podSelector: {}
   policyTypes: [Ingress, Egress]
+---
+# 5. data: the CloudNativePG operator (in cnpg-system) may reach the Postgres pods:
+#    8000 = each instance's status endpoint, 5432 = Postgres itself.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-from-cnpg-operator
+  namespace: data
+spec:
+  podSelector:
+    matchExpressions:
+      - { key: cnpg.io/cluster, operator: Exists }   # every Postgres pod, whatever the cluster's name
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:                          # both selectors in ONE item = namespace AND pod must match
+            matchLabels: { kubernetes.io/metadata.name: cnpg-system }
+          podSelector:
+            matchLabels: { app.kubernetes.io/name: cloudnative-pg }
+      ports:
+        - { protocol: TCP, port: 8000 }
+        - { protocol: TCP, port: 5432 }
+---
+# 6. data: Postgres pods may call out to the Kubernetes API (6443) and Google Cloud Storage (443, WAL and backups).
+#    No "to:" because GCS addresses change and a NetworkPolicy can't name them by DNS name;
+#    restricting this by name is a G1 item.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-postgres-egress
+  namespace: data
+spec:
+  podSelector:
+    matchExpressions:
+      - { key: cnpg.io/cluster, operator: Exists }
+  policyTypes: [Egress]
+  egress:
+    - ports:
+        - { protocol: TCP, port: 443 }    # Google Cloud Storage
+        - { protocol: TCP, port: 6443 }   # Kubernetes API server
+

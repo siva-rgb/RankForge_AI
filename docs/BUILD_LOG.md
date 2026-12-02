@@ -588,6 +588,26 @@ The plan was revised the same way as for DEC-LOCAL-DEV, by editing `.genesis/pro
   - **The check.** The owner wrote [deploy/checks/storage.sh](../deploy/checks/storage.sh), the gate `storage-dev-backups`. For each bucket it checks five things: it's in India, public access is prevented, uniform access is on, versioning is as designed, and there are no `allUsers` or `allAuthenticatedUsers` members. A missing bucket fails.
 
   Proved by `storage.sh dev backups`: 5 `ok` lines. A made-up bucket name fails with exit code 1.
+- **Round 3: Postgres runs, and backs itself up to India.**
+  - `platform.sh` now installs the CloudNativePG operator (1.30.2) and the Barman Cloud plugin (0.16.0) in `cnpg-system`.
+  - The owner wrote the `Cluster` in the new [deploy/helm/postgres/](../deploy/helm/postgres/) chart: Postgres 16 with pgvector, `archive_timeout: 5min` for the 5-minute RPO, and the plugin as WAL archiver. The chart also has the `ObjectStore` (the bucket, the SOPS key, gzip, 14-day retention) and a daily `ScheduledBackup`.
+  - The owner added two network walls in `data`: the operator may reach Postgres pods on 8000/5432, and Postgres pods may call out on 443 (GCS) and 6443 (Kubernetes API). Both apply only to pods labelled `cnpg.io/cluster`.
+  - `up.sh` installs the chart and waits for the cluster to be ready.
+
+  **First run:** Google answered `403 … does not have storage.buckets.get`. Barman checks that the bucket exists before writing, and `objectAdmin` covers files but not the bucket itself. The fix was `roles/storage.legacyBucketReader` on the same bucket: see the bucket and list its files, nothing more. It was added to the module and applied (1 to add, free).
+
+  Proved by:
+  - `Cluster in healthy state`;
+  - a base backup `completed`;
+  - `pg_stat_archiver` showing WAL files archived;
+  - `base/` and `wals/` present in `gs://…-dev-backups/local/pg/`;
+  - `vector 0.8.7` in the `rankforge` database;
+  - `netpol.sh local` still passing.
+
+  Lessons:
+  - a bad save from an editor tab can silently undo a fix, so revert the tab when VS Code says the file on disk is newer;
+  - a 403 from Google means the network path works and only the permission is missing;
+  - `helm lint` checks YAML, not whether a `Cluster` is valid.
 
 ---
 

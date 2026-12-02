@@ -1,0 +1,5 @@
+apiVersion: v2
+name: postgres
+description: Postgres 16 + pgvector on CloudNativePG, with WAL archiving and daily base backups to GCS (F0.5)
+type: application
+version: 0.1.0
