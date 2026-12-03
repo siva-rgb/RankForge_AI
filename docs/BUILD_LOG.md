@@ -624,6 +624,21 @@ The plan was revised the same way as for DEC-LOCAL-DEV, by editing `.genesis/pro
   Proved by `restore-drill.sh local`: WAL archived after 287 s (RPO 300 s), restored in 78 s (RTO 4 h), marker present, so WAL replay works.
 
   Lesson: `export MSYS_NO_PATHCONV=1` changes how every program below it starts on Windows, so only set it where a path argument really needs it.
+- **Round 5: Alembic.**
+  - SQLAlchemy 2, Alembic and psycopg 3 were added with `uv add`.
+  - The owner generated [apps/api/alembic.ini](../apps/api/alembic.ini) and `migrations/` with `alembic init`, and wrote `database_url()` in [env.py](../apps/api/migrations/env.py). It takes the address only from `DATABASE_URL` (no URL or password in any file), stops if that is missing or empty, and changes `postgresql://` (CloudNativePG's form) to `postgresql+psycopg://`.
+  - Migration files are named `m<rev>_<slug>.py`, because mypy rejects module names that start with a digit.
+  - The template was updated to modern type hints, so new migrations pass ruff.
+  - Migration `0001 baseline` is empty, to prove the chain works.
+
+  Proved by:
+  - ruff and mypy clean;
+  - `upgrade head --sql` ending in `INSERT INTO alembic_version … ('0001')`;
+  - a real run against local Postgres (`Running upgrade -> 0001, baseline`, then `alembic_version` = `0001`).
+
+  Review fixes on the first draft: `os.environ` was called as a function, the variable name was wrong, a missing URL returned text instead of stopping, and `startswith` was misspelled.
+
+  Note: on Windows, `kubectl port-forward` closes after the first connection, so migrations are only a one-shot run from a laptop. Round 6 runs them in the cluster.
 
 ---
 

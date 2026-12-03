@@ -4,7 +4,10 @@ version = "0.1.0"
 description = "RankForge AI: multi-exam AI exam-prep platform"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+  "alembic>=1.16",
   "fastapi>=0.115",
+  "psycopg[binary]>=3.2",
+  "sqlalchemy>=2.0",
   "uvicorn[standard]>=0.30",
 ]
 
@@ -30,6 +33,9 @@ ignore = ["S101"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["rankforge_api", "core"]
+
+[tool.ruff.lint.per-file-ignores]
+"apps/api/migrations/versions/*" = ["F401"]  # every migration imports op/sa; empty ones use neither
 
 [tool.mypy]
 python_version = "3.12"
