@@ -14,7 +14,7 @@ Load the official Ponytail skill at `full`. Verify repository state and baseline
 - owner: unassigned
 - blocker: none
 - next action: Run the task pre-flight. Long-running: run all of this task's gates in one call from Git Bash with 'genesis gate . <task> --timeout 1800000'.
-- source hash: bc311ddb291935c2986d0de27e9afd93f9ed443ac861930fcc7ad1bcec071e57
+- source hash: b3368577707c1a1b391ee26cb746239fa1cfdc8bdd3a0a0d9f71e862e0466b86
 - phase instruction: Implement only the active task and prove it against current sources.
 - specification: SPEC.md / approved
 - requirements: AC-1, AC-10, AC-11, AC-12, AC-13, AC-14, AC-15, AC-16, AC-17, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-8, AC-9, FR-1, FR-10, FR-11, FR-12, FR-13, FR-14, FR-15, FR-16, FR-17, FR-18, FR-19, FR-2, FR-20, FR-21, FR-22, FR-23, FR-24, FR-25, FR-26, FR-27, FR-28, FR-29, FR-3, FR-30, FR-31, FR-32, FR-33, FR-4, FR-5, FR-6, FR-7, FR-8, FR-9, NFR-1, NFR-10, NFR-11, NFR-2, NFR-3, NFR-4, NFR-5, NFR-6, NFR-7, NFR-8, NFR-9
@@ -37,7 +37,7 @@ Load the official Ponytail skill at `full`. Verify repository state and baseline
 - gates: storage-dev-backups:pending, restore-local:pending, clean-tree:pending, independent-review:pending
 - failures: none recorded
 - limitations: none recorded
-- notes: DEC-CLOUD-GCP: India-region check applies to production (asia-south1); staging is US and holds synthetic data only.; DEC-BUCKETS-LATER: apply only the backups bucket (the module selects which buckets to create); the rest wait for F0.6b.; From F0.6 review: backups writer = service account with roles/storage.objectAdmin on the backups bucket only (key in SOPS); data NetworkPolicy needs egress to storage.googleapis.com:443 for WAL archiving.
+- notes: DEC-CLOUD-GCP: India-region check applies to production (asia-south1); staging is US and holds synthetic data only.; DEC-BUCKETS-LATER: apply only the backups bucket (the module selects which buckets to create); the rest wait for F0.6b.; From F0.6 review: backups writer = service account with roles/storage.objectAdmin on the backups bucket only (key in SOPS); data NetworkPolicy needs egress to storage.googleapis.com:443 for WAL archiving.; Design (2026-12-01): CloudNativePG 1.30.x with the Barman Cloud Plugin (ObjectStore CRD) for WAL/base backups to GCS; in-tree barmanObjectStore is deprecated and removed in 1.31. Image: CNPG standard PG16 image (includes pgvector). Org policy checked read-only: SA key creation not blocked, allowedPolicyMemberDomains allows all (also clears F0.6b's first check). Backups SA + objectAdmin on the backups bucket live in the storage module (count on 'backups' selected); the SA key is created by the owner with gcloud and goes straight into a SOPS file, never into Terraform state.
 
 ## Binding context
 

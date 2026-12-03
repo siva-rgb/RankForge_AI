@@ -29,10 +29,13 @@ bash deploy/secrets/apply.sh local # decrypt and load the secrets for this envir
 
 P="$(gcloud config get-value project 2>/dev/null)"
 [ -n "$P" ] || { echo "up.sh: no gcloud project set (gcloud config set project <id>)" >&2; exit 1; }
+# Each new cluster archives into its own folder: barman refuses a folder holding another cluster's WAL.
+SERVER="pg-$(kubectl --context "$CTX" get namespace kube-system -o jsonpath='{.metadata.uid}' | cut -c1-8)"
 helm upgrade --install postgres deploy/helm/postgres --kube-context "$CTX" --namespace data \
-  --set backups.destinationPath="gs://$P-dev-backups/local" --wait --timeout 10m >/dev/null
+  --set backups.destinationPath="gs://$P-dev-backups/local" --set backups.serverName="$SERVER" \
+  --wait --timeout 10m >/dev/null
 kubectl --context "$CTX" -n data wait cluster/pg --for=condition=Ready --timeout=10m >/dev/null
-echo "up.sh: postgres ready (WAL archiving to gs://$P-dev-backups/local)"
+echo "up.sh: postgres ready (WAL archiving to gs://$P-dev-backups/local/$SERVER)"
 
 kubectl config set-context --current --namespace "$NS" >/dev/null
 

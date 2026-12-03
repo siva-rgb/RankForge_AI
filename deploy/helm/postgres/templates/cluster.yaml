@@ -3,10 +3,10 @@ kind: Cluster
 metadata:
   name: pg
 spec:
-  instances: {{.Values.instances}}
-  imageName: {{.Values.image}}
+  instances: {{ .Values.instances }}
+  imageName: {{ .Values.image }}
   storage:
-    size: {{.Values.storage}}
+    size: {{ .Values.storage }}
   postgresql:
     parameters:
       archive_timeout: "5min" # RPO: ship a WAL file at least every 5 minutes
@@ -21,3 +21,4 @@ spec:
       isWALArchiver: true
       parameters:
         barmanObjectName: backups
+        serverName: {{ required "backups.serverName is required" .Values.backups.serverName | quote }}

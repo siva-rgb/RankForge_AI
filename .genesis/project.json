@@ -9,7 +9,7 @@
     "non_goals": [],
     "trust_boundary": "local repository",
     "created_at": "2026-11-27T14:12:16.638Z",
-    "updated_at": "2026-12-01T16:37:21.566Z"
+    "updated_at": "2026-12-01T16:39:54.245Z"
   },
   "policy": {
     "ponytail": "full",
@@ -1134,12 +1134,13 @@
       "notes": [
         "DEC-CLOUD-GCP: India-region check applies to production (asia-south1); staging is US and holds synthetic data only.",
         "DEC-BUCKETS-LATER: apply only the backups bucket (the module selects which buckets to create); the rest wait for F0.6b.",
-        "From F0.6 review: backups writer = service account with roles/storage.objectAdmin on the backups bucket only (key in SOPS); data NetworkPolicy needs egress to storage.googleapis.com:443 for WAL archiving."
+        "From F0.6 review: backups writer = service account with roles/storage.objectAdmin on the backups bucket only (key in SOPS); data NetworkPolicy needs egress to storage.googleapis.com:443 for WAL archiving.",
+        "Design (2026-12-01): CloudNativePG 1.30.x with the Barman Cloud Plugin (ObjectStore CRD) for WAL/base backups to GCS; in-tree barmanObjectStore is deprecated and removed in 1.31. Image: CNPG standard PG16 image (includes pgvector). Org policy checked read-only: SA key creation not blocked, allowedPolicyMemberDomains allows all (also clears F0.6b's first check). Backups SA + objectAdmin on the backups bucket live in the storage module (count on 'backups' selected); the SA key is created by the owner with gcloud and goes straight into a SOPS file, never into Terraform state."
       ],
       "failures": [],
       "limitations": [],
       "created_at": "2026-11-27T18:18:09.186Z",
-      "updated_at": "2026-12-01T13:56:22.099Z"
+      "updated_at": "2026-12-01T16:39:54.244Z"
     },
     {
       "id": "F0.8",

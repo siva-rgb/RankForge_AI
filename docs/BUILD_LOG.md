@@ -608,6 +608,22 @@ The plan was revised the same way as for DEC-LOCAL-DEV, by editing `.genesis/pro
   - a bad save from an editor tab can silently undo a fix, so revert the tab when VS Code says the file on disk is newer;
   - a 403 from Google means the network path works and only the permission is missing;
   - `helm lint` checks YAML, not whether a `Cluster` is valid.
+- **Round 4: the restore drill.**
+  - **One folder per cluster.** A rebuilt cluster can't archive into a folder that already holds another cluster's WAL. So `serverName` is now required by the chart, and `up.sh` sets it to `pg-` + the first 8 characters of the `kube-system` UID (today `pg-ac167aad`).
+  - **The drill.** The owner wrote the restore half of [deploy/checks/restore-drill.sh](../deploy/checks/restore-drill.sh) (the gate `restore-local`). The script:
+    1. checks the bucket is in India;
+    2. takes a fresh base backup;
+    3. writes a marker row and waits for its WAL to be archived;
+    4. restores into a throwaway namespace from base backup + WAL, with the key from SOPS and no `plugins:` section, so the copy never archives;
+    5. requires the marker to be present.
+
+    The namespace is deleted at the end. The steps are written up in [docs/runbooks/restore.md](runbooks/restore.md).
+
+  **First run** exited silently: `export MSYS_NO_PATHCONV=1` in the skeleton breaks the Windows `gcloud` launcher, and `set -e` stopped the script without a message. The line was removed, and a missing project now prints `FAIL`.
+
+  Proved by `restore-drill.sh local`: WAL archived after 287 s (RPO 300 s), restored in 78 s (RTO 4 h), marker present, so WAL replay works.
+
+  Lesson: `export MSYS_NO_PATHCONV=1` changes how every program below it starts on Windows, so only set it where a path argument really needs it.
 
 ---
 
