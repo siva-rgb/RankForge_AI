@@ -9,3 +9,5 @@ web:
   resources: { requests: { cpu: 50m, memory: 64Mi }, limits: { memory: 256Mi } }
 ingress:
   host: rankforge.localhost
+components:
+  postgres: { enabled: true }  # deploy/helm/postgres runs in the data namespace (up.sh)

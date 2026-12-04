@@ -1,0 +1,44 @@
+{{- /*
+  Database migrations (F0.5): "alembic upgrade head" in the API image, before the API starts.
+  Helm (CD) runs it as a pre-install/pre-upgrade hook; locally Tilt runs it and starts the API after it.
+  DATABASE_URL comes from the Secret "db" in this namespace (SOPS, deploy/secrets/<env>/db.enc.yaml).
+*/}}
+{{- if .Values.components.postgres.enabled }}
+{{- $c := .Values.api }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migrate
+  labels: {{- include "rf.labels" . | nindent 4 }}
+    app.kubernetes.io/name: migrate
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation  # keeps the last run's logs until the next run
+spec:
+  backoffLimit: 2              # 3 tries in all
+  activeDeadlineSeconds: 600   # then give up: a stuck migration must fail the deploy, not hang it
+  template:
+    metadata:
+      labels: {{- include "rf.labels" . | nindent 8 }}
+        app.kubernetes.io/name: migrate
+    spec:
+      restartPolicy: Never
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- include "rf.podSecurity" . | nindent 6 }}
+        runAsUser: 10001
+      containers:
+        - name: migrate
+          image: {{ include "rf.image" (dict "image" $c.image "root" .) }}
+          imagePullPolicy: {{ $c.image.pullPolicy }}
+          {{- include "rf.containerSecurity" . | nindent 10 }}
+          command: ["alembic", "-c", "apps/api/alembic.ini", "upgrade", "head"]
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: { name: db, key: DATABASE_URL }
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 256Mi }
+{{- end }}

@@ -13,5 +13,6 @@ docker_build('rankforge-web', '.', dockerfile='apps/web/Dockerfile',
 k8s_yaml(helm('deploy/helm/app', name='rankforge', namespace='app',
               values=['deploy/helm/app/values-local.yaml']))
 
-k8s_resource('api', port_forwards='18000:8000', labels=['app'])
+k8s_resource('migrate', labels=['app'])  # alembic upgrade head; the API waits for it
+k8s_resource('api', port_forwards='18000:8000', labels=['app'], resource_deps=['migrate'])
 k8s_resource('web', port_forwards='13000:3000', labels=['app'])

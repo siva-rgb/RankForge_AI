@@ -22,3 +22,10 @@ spec:
       parameters:
         barmanObjectName: backups
         serverName: {{ required "backups.serverName is required" .Values.backups.serverName | quote }}
+  managed:
+    roles:
+      - name: rankforge
+        ensure: present
+        login: true
+        passwordSecret:
+          name: pg-owner

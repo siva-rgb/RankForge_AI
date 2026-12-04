@@ -30,7 +30,7 @@ ingress:
 # Heavy components: off by default, switched on per environment as their slices land.
 # The flags exist now so a 16 GB laptop can run a subset of production.
 components:
-  postgres: { enabled: false }   # F0.5 (CloudNativePG / managed Postgres)
+  postgres: { enabled: false }   # F0.5: a database exists, so run the migrate Job (Secret "db" must hold DATABASE_URL)
   valkey:   { enabled: false }   # cache + queue, slice S2
   workers:  { enabled: false }   # Celery ingestion/generation, slice S2
   sandbox:  { enabled: false }   # verifier sandbox, slice S2

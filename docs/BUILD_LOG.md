@@ -636,9 +636,40 @@ The plan was revised the same way as for DEC-LOCAL-DEV, by editing `.genesis/pro
   - `upgrade head --sql` ending in `INSERT INTO alembic_version … ('0001')`;
   - a real run against local Postgres (`Running upgrade -> 0001, baseline`, then `alembic_version` = `0001`).
 
+  **The real run (Claude ran it, 2026-12-03).** The checks above never touch a database. Only a real run proves the whole path works: `env.py` reads the URL, psycopg 3 connects, the login is accepted, Alembic creates its table and records `0001`.
+
+  | Command | What it does |
+  |---|---|
+  | `kubectl -n data port-forward svc/pg-rw 15432:5432 &` | Opens a tunnel from the laptop's port 15432 to Postgres inside the cluster. Postgres has no address outside the cluster, and this goes around the `data` network walls only for this one session. |
+  | `export DATABASE_URL="postgresql://rankforge:$(kubectl … get secret pg-app … \| base64 -d)@127.0.0.1:15432/rankforge"` | Builds the address from CloudNativePG's generated password. The password goes from the secret straight into a variable, never to the screen or a file. |
+  | `uv run alembic -c apps/api/alembic.ini upgrade head` | Applies every migration not yet recorded. It created `alembic_version` holding `0001`. This is the only change made to the database. |
+  | `kubectl exec pg-1 … psql -tAc "select version_num from alembic_version"` | Reads the result from inside the pod, without the tunnel, because the tunnel had already closed. It printed `0001`. |
+  | `kill $PF; unset DATABASE_URL` | Closes the tunnel and forgets the password. |
+
+  A second `upgrade head` (to show that a repeat run does nothing) hung and was stopped: on Windows the tunnel had closed after the first connection. That check moves to Round 6, where the job runs in the cluster.
+
   Review fixes on the first draft: `os.environ` was called as a function, the variable name was wrong, a missing URL returned text instead of stopping, and `startswith` was misspelled.
 
   Note: on Windows, `kubectl port-forward` closes after the first connection, so migrations are only a one-shot run from a laptop. Round 6 runs them in the cluster.
+- **Round 6: migrations run in the cluster, with credentials from SOPS.**
+  - **The password.** The owner made the database password once (`openssl rand -hex 24`, kept only in a shell variable) and stored it in two SOPS files:
+    - `pg-owner` (namespace `data`, basic-auth), read by the operator;
+    - `db` (namespace `app`), which holds `DATABASE_URL` for the app side.
+  - **Who sets it.** The Cluster now lists `rankforge` under `managed.roles` with `passwordSecret: pg-owner`, so the operator sets and keeps that password. CloudNativePG's generated `pg-app` secret is no longer the source of truth.
+  - **The Job.** The owner wrote [migrate.yaml](../deploy/helm/app/templates/migrate.yaml): a Job in the API image running `alembic upgrade head`, with `DATABASE_URL` from `db`.
+    - It is a Helm `pre-install,pre-upgrade` hook, so CD migrates before the new API rolls out.
+    - Locally, the [Tiltfile](../Tiltfile) starts the API only after `migrate` succeeds.
+    - It is rendered only when `components.postgres.enabled` (on in `values-local.yaml`).
+    - 3 tries, 10-minute limit.
+
+  The first draft was a renamed copy of the API Deployment and Service (wrong kind, probes, no command or `DATABASE_URL`). It was rewritten as a Job.
+
+  Proved by `up.sh --ci`:
+  - the operator reports `rankforge` reconciled with a password from `pg-owner`;
+  - `job/migrate` succeeded, logging in with the new password, and logged no `Running upgrade` because `0001` was already applied. This is the repeat-run check from Round 5.
+  - `alembic_version` = `0001`;
+  - the API is Running after the Job completed;
+  - `check-secrets` ok with the new files.
 
 ---
 
