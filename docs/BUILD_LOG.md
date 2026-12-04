@@ -702,6 +702,64 @@ The plan was revised the same way as for DEC-LOCAL-DEV, by editing `.genesis/pro
   - Workload Identity instead of the SA key file;
   - a bucket retention policy for prod.
 
+### F0.5 completed (2026-12-04)
+
+The gates passed on the final code:
+- `storage-dev-backups`: 6 checks, including soft delete;
+- `restore-local`: WAL archived after 103 s against a 300 s RPO, restored in 77 s against a 4 h RTO, marker replayed;
+- `clean-tree`.
+
+The independent review ("approve with follow-ups") had 11 findings:
+- 1–7 were fixed in Round 7;
+- 8 and 11 were fixed in Round 8, and 9 and 10 partly.
+
+The owner approved the review gate, and F0.5 was completed.
+
+What exists now:
+- local Postgres 16 with pgvector, the owner password only in SOPS, and WAL to the India backups bucket every 2 minutes or sooner;
+- a daily base backup;
+- a restore drill with a runbook;
+- Alembic migrations run by a Job before the API starts.
+
+**Open for G1** (the owner's instruction is to show these first and fix them only after approval):
+- egress by domain name;
+- a prod disk-region check;
+- Workload Identity instead of the key file;
+- a prod bucket retention policy.
+
+Next task: **F0.8** (Prometheus, Grafana, Alertmanager).
+
+### F0.8: Metrics and alerts (started 2026-12-04)
+
+**Design:**
+- `kube-prometheus-stack` 94.5.0 (Prometheus, Alertmanager v0.35.1, Grafana 13) in `observability`, installed by `up.sh` after the SOPS secrets.
+- Trimmed for the laptop: 2-day retention, memory limits. The k3s-internal scrapers (etcd, scheduler, controller-manager, proxy) are off, because they would only raise false alerts.
+- **Alerts go to Discord** (the owner's choice). The webhook URL exists only in SOPS (`alertmanager-discord`) and is mounted as a file (`webhook_url_file`). The Grafana admin password is in SOPS too (`grafana-admin`).
+
+- **Round 1: the stack, routed to Discord.**
+  - The owner created a private Discord server with an `#alerts` webhook. The URL was read with `read -rs`, so it was never shown or pasted, and piped straight into SOPS.
+  - The owner wrote the Alertmanager config:
+    - default receiver `discord`;
+    - grouped by alert name and namespace (30 s / 5 min / 4 h);
+    - `Watchdog` routed to a `"null"` receiver, so the always-firing pipeline check never reaches people;
+    - `send_resolved`.
+  - Review fixes:
+    - the first draft copied the hint's bullets as YAML;
+    - the second sat 2 spaces too deep (under `alertmanagerSpec`, so the chart ignored it). The proof was that Helm's generated config had no `discord`;
+    - it also had `receiver: null` unquoted, which is YAML's "nothing", so Watchdog would have gone to Discord.
+
+  **First run:** Grafana was `OOMKilled` at Claude's 256 Mi limit. Grafana 13 needs more just to start, so the limit is now 512 Mi.
+
+  Proved by:
+  - all 6 pods Running;
+  - `amtool check-config`: `SUCCESS`, 2 receivers;
+  - the webhook file mounted in the pod;
+  - Alertmanager's Discord counters at 0 sent and 0 failed (nothing has fired yet).
+
+  The cluster now uses 4.3 GB of Docker's 7.6 GB, up from 1.8 GB.
+
+  Lesson: Git Bash rewrites `/etc/...` arguments into Windows paths, even when the path is inside a pod. Prefix that one command with `MSYS_NO_PATHCONV=1`.
+
 ---
 
 ## Glossary

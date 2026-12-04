@@ -1,0 +1,22 @@
+{
+  "task": "F0.5",
+  "gate": "storage-dev-backups",
+  "command": "bash deploy/checks/storage.sh dev backups",
+  "started_at": "2026-12-04T16:14:12.149Z",
+  "observed_at": "2026-12-04T16:14:20.364Z",
+  "exit_code": 0,
+  "signal": null,
+  "stdout": "ok   project-7ffc36db-04ee-44fb-afa-dev-backups: in India (ASIA-SOUTH1)\nok   project-7ffc36db-04ee-44fb-afa-dev-backups: public access prevented\nok   project-7ffc36db-04ee-44fb-afa-dev-backups: uniform access enabled\nok   project-7ffc36db-04ee-44fb-afa-dev-backups: versioning matches (got True, want True)\nok   project-7ffc36db-04ee-44fb-afa-dev-backups: no public IAM members\nok   project-7ffc36db-04ee-44fb-afa-dev-backups: soft delete keeps deleted files 7 days\nstorage.sh: ok (dev: backups)\n",
+  "stderr": "",
+  "revision": {
+    "commit": "3a8604c09eecb27ec87623f96ef7728a731539e4",
+    "dirty": true
+  },
+  "source_hash": "02cdf32bf5aafe0b0327911aa8e54015ee10d6c71e79c33bbd99c1f68f5db175",
+  "environment": {
+    "node": "v26.13.1",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "hash": "1786275538dc6f063155655f0d035b3e843832245015ddc9956108123b2fc2fb"
+}

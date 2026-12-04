@@ -1,0 +1,22 @@
+{
+  "task": "F0.5",
+  "gate": "restore-local",
+  "command": "bash deploy/checks/restore-drill.sh local",
+  "started_at": "2026-12-04T16:14:20.473Z",
+  "observed_at": "2026-12-04T16:18:08.430Z",
+  "exit_code": 0,
+  "signal": null,
+  "stdout": "ok   backups bucket is in India and private\nok   base backup drill-1796400875 completed\nok   marker's WAL 00000001000000000000001F archived after 103s (RPO 300s)\nok   restored into restore-drill-1796400862 in 77s (RTO 14400s)\nok   marker restored (WAL replay works)\nrestore-drill.sh: ok (RPO and RTO met; restore took 77s)\n",
+  "stderr": "NOTICE:  schema \"drill\" already exists, skipping\nNOTICE:  relation \"restore_drill\" already exists, skipping\n",
+  "revision": {
+    "commit": "db2d9c828a671e5148c6d321c30207f6d560e42a",
+    "dirty": true
+  },
+  "source_hash": "02cdf32bf5aafe0b0327911aa8e54015ee10d6c71e79c33bbd99c1f68f5db175",
+  "environment": {
+    "node": "v26.13.1",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "hash": "2506604255bba05cb051725cf319b1b13c54bbfbf7004a3bb3c3c0fbb98ae3ab"
+}

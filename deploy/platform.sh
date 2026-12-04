@@ -32,6 +32,7 @@ fi
 helm repo add traefik https://traefik.github.io/charts --force-update >/dev/null
 helm repo add jetstack https://charts.jetstack.io --force-update >/dev/null
 helm repo add cnpg https://cloudnative-pg.github.io/charts --force-update >/dev/null
+helm repo add prometheus-community https://prometheus-community.github.io/helm-charts --force-update >/dev/null  # used by up.sh (F0.8)
 
 echo "platform.sh: cert-manager $CERT_MANAGER_CHART"
 helm upgrade --install cert-manager jetstack/cert-manager "${KUBECTX[@]}" --version "$CERT_MANAGER_CHART" \

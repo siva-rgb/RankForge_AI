@@ -9,7 +9,7 @@
     "non_goals": [],
     "trust_boundary": "local repository",
     "created_at": "2026-11-27T14:12:16.638Z",
-    "updated_at": "2026-12-01T16:39:54.245Z"
+    "updated_at": "2026-12-04T16:20:22.868Z"
   },
   "policy": {
     "ponytail": "full",
@@ -25,9 +25,9 @@
   "lifecycle": {
     "phase": "build",
     "status": "active",
-    "active_task": "F0.5",
+    "active_task": "F0.8",
     "blocker": null,
-    "next_action": "Run the task pre-flight. Long-running: run all of this task's gates in one call from Git Bash with 'genesis gate . <task> --timeout 1800000'."
+    "next_action": "Run the task pre-flight."
   },
   "commands": {},
   "workflow": {
@@ -1076,7 +1076,7 @@
     {
       "id": "F0.5",
       "outcome": "PostgreSQL 16 + pgvector (CloudNativePG or managed) with credentials from the secrets baseline; WAL archiving to the off-cluster backups bucket; Alembic setup run from CD; restore drills within RPO 5 min / RTO 4 h, including restoring the latest prod backup into a scratch namespace; database and backups in an India region (checked by the drill). Now: CloudNativePG on the local cluster, WAL archive to the dev backups bucket (GCS, India), local restore drill; staging/prod drills in G1; creates only the dev backups bucket from the F0.6 module, with a service-account credential for it from the secrets baseline (DEC-BUCKETS-LATER), checked to be private and in India by deploy/checks/storage.sh dev backups",
-      "state": "active",
+      "state": "done",
       "risk": "high",
       "owner": null,
       "scope": [
@@ -1104,29 +1104,49 @@
           "id": "storage-dev-backups",
           "command": "bash deploy/checks/storage.sh dev backups",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "path": ".genesis/evidence/F0.5-storage-dev-backups.json",
+            "source_hash": "02cdf32bf5aafe0b0327911aa8e54015ee10d6c71e79c33bbd99c1f68f5db175",
+            "hash": "1786275538dc6f063155655f0d035b3e843832245015ddc9956108123b2fc2fb",
+            "observed_at": "2026-12-04T16:14:20.364Z"
+          }
         },
         {
           "id": "restore-local",
           "command": "bash deploy/checks/restore-drill.sh local",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "path": ".genesis/evidence/F0.5-restore-local.json",
+            "source_hash": "02cdf32bf5aafe0b0327911aa8e54015ee10d6c71e79c33bbd99c1f68f5db175",
+            "hash": "2506604255bba05cb051725cf319b1b13c54bbfbf7004a3bb3c3c0fbb98ae3ab",
+            "observed_at": "2026-12-04T16:18:08.430Z"
+          }
         },
         {
           "id": "clean-tree",
           "command": "bash scripts/doctor.sh --clean-tree",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "path": ".genesis/evidence/F0.5-clean-tree.json",
+            "source_hash": "02cdf32bf5aafe0b0327911aa8e54015ee10d6c71e79c33bbd99c1f68f5db175",
+            "hash": "c31444ecf5ded8e558b728adfbeca8a61b63678ed47ce84a6e00a82d9fa87ea3",
+            "observed_at": "2026-12-04T16:18:08.699Z"
+          }
         },
         {
           "id": "independent-review",
           "command": "",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "human": "siva-rgb",
+            "reason": "Independent review: approve with follow-ups; findings 1-7 fixed (round 7), 8 and 11 fixed and 9-10 partly fixed (round 8), remainder recorded on G1",
+            "source_hash": "02cdf32bf5aafe0b0327911aa8e54015ee10d6c71e79c33bbd99c1f68f5db175",
+            "observed_at": "2026-12-04T16:20:08.082Z"
+          }
         }
       ],
       "next_action": "Run the task pre-flight. Long-running: run all of this task's gates in one call from Git Bash with 'genesis gate . <task> --timeout 1800000'.",
@@ -1140,12 +1160,12 @@
       "failures": [],
       "limitations": [],
       "created_at": "2026-11-27T18:18:09.186Z",
-      "updated_at": "2026-12-01T16:39:54.244Z"
+      "updated_at": "2026-12-04T16:20:22.867Z"
     },
     {
       "id": "F0.8",
       "outcome": "Prometheus, Grafana, Alertmanager; alert routing to the team with its webhook secret from the secrets baseline",
-      "state": "queued",
+      "state": "active",
       "risk": "low",
       "owner": null,
       "scope": [
@@ -2255,12 +2275,18 @@
         "Later slices (S2-S7, L) add their own prod checks here or in a G2 when they are detailed.",
         "Recreate any pre-existing VM before G1: --disable traefik in startup.sh only applies on a fresh k3s install (F0.4 review).",
         "Hosts are <ingress_ip with dashes>.sslip.io until a domain exists (DEC-TEMP-DOMAIN).",
-        "From F0.6 review: prod backups need protection that can't vary per env in the module (retention policy/object holds or prevent_destroy in the prod root); consider dual-region asia-south1+asia-south2 for regional-outage RTO; assets CDN must use a private origin (cloud-cdn-fill SA), never allUsers; staging stays synthetic-only."
+        "From F0.6 review: prod backups need protection that can't vary per env in the module (retention policy/object holds or prevent_destroy in the prod root); consider dual-region asia-south1+asia-south2 for regional-outage RTO; assets CDN must use a private origin (cloud-cdn-fill SA), never allUsers; staging stays synthetic-only.",
+        "From F0.5 review (2026-12-04), finding 8: CD must run 'helm upgrade' with --timeout >= 11m; the migrate hook Job allows 10 min (activeDeadlineSeconds 600) and Helm's default 5m would fail the release while the Job still runs.",
+        "From F0.5 review, finding 9: with Postgres instances > 1, allow 5432 ingress+egress between pods labelled cnpg.io/cluster=pg in data (replication); restore-drill already reads .status.currentPrimary. Also narrow Postgres egress 443/6443 to GCS/API addresses (FQDN egress).",
+        "From F0.5 review, finding 10: staging/prod drill must also check the database disk is in asia-south1 (prod), and protect backups from the writer key: Workload Identity instead of the SA JSON key, plus a bucket retention policy or soft-delete window so a leaked key cannot wipe backups.",
+        "From F0.5 review, finding 11: pin the Postgres image by digest (deploy/helm/postgres/values.yaml image) for staging/prod; let Renovate bump it.",
+        "Update 2026-12-04 (F0.5 round 8): review findings 8, 11 DONE (migrate Job deadline 270s fits Helm's default 5m; Postgres image pinned by digest). Finding 9: pod-to-pod 5432 DONE (policy allow-postgres-replication, proven with 2 instances streaming); STILL G1: FQDN-restricted egress for 443/6443 (needs a CNI with DNS policies). Finding 10: 7-day soft delete codified in Terraform + checked by storage.sh DONE; STILL G1: prod disk-region check in the drill, Workload Identity instead of the SA JSON key, and a bucket retention policy for prod.",
+        "OWNER INSTRUCTION (2026-12-04): once the GCP staging/prod servers exist in G1, FIRST show the owner the open F0.5 review items and wait for the owner's approval before fixing any of them. Open items: (9) restrict Postgres egress 443/6443 to GCS + Kubernetes API by domain name (needs a CNI with DNS-aware policies, e.g. GKE Dataplane V2 FQDN policies); (10a) staging/prod restore drill also checks the database disk is in asia-south1 (prod); (10b) Workload Identity for the backups writer instead of the SA JSON key in SOPS, then delete the key; (10c) bucket retention policy on the prod backups bucket so backups cannot be deleted early."
       ],
       "failures": [],
       "limitations": [],
       "created_at": "2026-11-29T13:41:47.803Z",
-      "updated_at": "2026-12-01T13:56:22.255Z"
+      "updated_at": "2026-12-04T16:19:54.930Z"
     },
     {
       "id": "C-BETA",
@@ -2794,6 +2820,15 @@
       "task": "F0.6",
       "human": "Sivananda",
       "reason": "Review approved with follow-ups; findings 1,4,5,6 fixed in aa16b5a (bucket selection, logs only when needed, noncurrent expiry, README); 2,3 deferred to F0.6b; 7,8 optional",
+      "revision": null
+    },
+    {
+      "id": "bcf03a98-6201-4a01-9c7a-c469f8d2a6bd",
+      "at": "2026-12-04T16:20:08.082Z",
+      "action": "approve",
+      "task": "F0.5",
+      "human": "siva-rgb",
+      "reason": "Independent review: approve with follow-ups; findings 1-7 fixed (round 7), 8 and 11 fixed and 9-10 partly fixed (round 8), remainder recorded on G1",
       "revision": null
     }
   ],

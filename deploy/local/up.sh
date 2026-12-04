@@ -27,7 +27,7 @@ kubectl config use-context "$CTX" >/dev/null
 bash deploy/platform.sh local          # Traefik, cert-manager, namespaces, local HTTPS certificate
 bash deploy/secrets/apply.sh local # decrypt and load the secrets for this environment
 
-P="$(gcloud config get-value project 2>/dev/null)"
+P="$(gcloud config get-value project 2>/dev/null || true)"
 [ -n "$P" ] || { echo "up.sh: no gcloud project set (gcloud config set project <id>)" >&2; exit 1; }
 # Each new cluster archives into its own folder: barman refuses a folder holding another cluster's WAL.
 SERVER="pg-$(kubectl --context "$CTX" get namespace kube-system -o jsonpath='{.metadata.uid}' | cut -c1-8)"
@@ -36,6 +36,13 @@ helm upgrade --install postgres deploy/helm/postgres --kube-context "$CTX" --nam
   --wait --timeout 10m >/dev/null
 kubectl --context "$CTX" -n data wait cluster/pg --for=condition=Ready --timeout=10m >/dev/null
 echo "up.sh: postgres ready (WAL archiving to gs://$P-dev-backups/local/$SERVER)"
+
+# Metrics and alerts (F0.8). After the secrets: Alertmanager mounts the Discord webhook from SOPS.
+MONITORING_CHART=94.5.0  # kube-prometheus-stack: Prometheus, Alertmanager, Grafana
+helm upgrade --install monitoring prometheus-community/kube-prometheus-stack --version "$MONITORING_CHART" \
+  --kube-context "$CTX" --namespace observability -f deploy/helm/observability/stack-values.yaml \
+  --wait --timeout 10m >/dev/null
+echo "up.sh: monitoring ready (Grafana: kubectl -n observability port-forward svc/monitoring-grafana 13001:80)"
 
 kubectl config set-context --current --namespace "$NS" >/dev/null
 

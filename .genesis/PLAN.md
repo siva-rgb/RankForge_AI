@@ -82,15 +82,15 @@
 
 ### F0.5 — PostgreSQL 16 + pgvector (CloudNativePG or managed) with credentials from the secrets baseline; WAL archiving to the off-cluster backups bucket; Alembic setup run from CD; restore drills within RPO 5 min / RTO 4 h, including restoring the latest prod backup into a scratch namespace; database and backups in an India region (checked by the drill). Now: CloudNativePG on the local cluster, WAL archive to the dev backups bucket (GCS, India), local restore drill; staging/prod drills in G1; creates only the dev backups bucket from the F0.6 module, with a service-account credential for it from the secrets baseline (DEC-BUCKETS-LATER), checked to be private and in India by deploy/checks/storage.sh dev backups
 
-- state/risk: active / high
+- state/risk: done / high
 - requirements: NFR-3, AC-11, NFR-5
 - scope: deploy/helm/postgres/, apps/api/alembic.ini, apps/api/migrations/env.py, deploy/checks/restore-drill.sh, docs/runbooks/restore.md, deploy/terraform/modules/storage/, deploy/terraform/envs/dev/, deploy/checks/storage.sh, deploy/secrets/
-- gates: storage-dev-backups: bash deploy/checks/storage.sh dev backups, restore-local: bash deploy/checks/restore-drill.sh local, clean-tree: bash scripts/doctor.sh --clean-tree, independent-review: pending
+- gates: storage-dev-backups: bash deploy/checks/storage.sh dev backups, restore-local: bash deploy/checks/restore-drill.sh local, clean-tree: bash scripts/doctor.sh --clean-tree, independent-review: pass
 - next: Run the task pre-flight. Long-running: run all of this task's gates in one call from Git Bash with 'genesis gate . <task> --timeout 1800000'.
 
 ### F0.8 — Prometheus, Grafana, Alertmanager; alert routing to the team with its webhook secret from the secrets baseline
 
-- state/risk: queued / low
+- state/risk: active / low
 - requirements: NFR-3
 - scope: deploy/helm/observability/, deploy/checks/alert.sh
 - gates: alert-local: bash deploy/checks/alert.sh local, clean-tree: bash scripts/doctor.sh --clean-tree

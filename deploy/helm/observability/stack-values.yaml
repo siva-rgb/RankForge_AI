@@ -1,0 +1,69 @@
+# kube-prometheus-stack for RankForge (F0.8): Prometheus, Alertmanager, Grafana.
+# Local: trimmed for a 16 GB laptop. Installed by deploy/local/up.sh into namespace observability,
+# after the SOPS secrets (alertmanager-discord, grafana-admin) are applied.
+
+# k3s runs etcd, the scheduler, the controller-manager and kube-proxy inside one process, with no
+# separate endpoints to scrape: their scrapers and rules would only raise false alerts.
+kubeEtcd: { enabled: false }
+kubeScheduler: { enabled: false }
+kubeControllerManager: { enabled: false }
+kubeProxy: { enabled: false }
+defaultRules:
+  rules:
+    etcd: false
+    kubeSchedulerAlerting: false
+    kubeSchedulerRecording: false
+    kubeControllerManager: false
+    kubeProxy: false
+
+prometheus:
+  prometheusSpec:
+    retention: 2d
+    retentionSize: 1GB
+    resources: { requests: { cpu: 100m, memory: 400Mi }, limits: { memory: 1Gi } }
+    # Also pick up our own PodMonitors and PrometheusRules (deploy/helm/observability, Round 2),
+    # not only the ones carrying this release's label.
+    ruleSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    serviceMonitorSelectorNilUsesHelmValues: false
+    probeSelectorNilUsesHelmValues: false
+
+alertmanager:
+  alertmanagerSpec:
+    secrets: [alertmanager-discord]  # mounted at /etc/alertmanager/secrets/alertmanager-discord/
+    resources: { requests: { cpu: 10m, memory: 32Mi }, limits: { memory: 128Mi } }
+  # The webhook URL is never written here: Alertmanager reads it from the SOPS secret mounted above.
+  config:
+    global:
+      resolve_timeout: 5m
+    route:
+      receiver: discord                 # default: every alert goes to Discord...
+      group_by: [alertname, namespace]  # one message per alert name + namespace
+      group_wait: 30s                   # collect alerts for 30s before the first message
+      group_interval: 5m                # then at most one update per group every 5 minutes
+      repeat_interval: 4h               # repeat a still-firing alert every 4 hours
+      routes:
+        - matchers: ['alertname = "Watchdog"']  # ...except Watchdog: it always fires, to prove
+          receiver: "null"                      # the pipeline works, and must never reach people
+    receivers:
+      - name: "null"                    # no integrations: alerts sent here go nowhere
+      - name: discord
+        discord_configs:
+          - webhook_url_file: /etc/alertmanager/secrets/alertmanager-discord/webhook-url
+            send_resolved: true         # also post when the problem is fixed
+
+grafana:
+  admin:
+    existingSecret: grafana-admin  # SOPS: deploy/secrets/local/grafana-admin.enc.yaml
+    userKey: admin-user
+    passwordKey: admin-password
+  persistence: { enabled: false }  # dashboards will come from code; nothing to keep locally
+  defaultDashboardsTimezone: Asia/Kolkata
+  resources: { requests: { cpu: 20m, memory: 128Mi }, limits: { memory: 512Mi } }  # Grafana 13 is OOM-killed at 256Mi
+
+kube-state-metrics:
+  resources: { requests: { cpu: 10m, memory: 32Mi }, limits: { memory: 128Mi } }
+prometheus-node-exporter:
+  resources: { requests: { cpu: 10m, memory: 16Mi }, limits: { memory: 64Mi } }
+prometheusOperator:
+  resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { memory: 256Mi } }
