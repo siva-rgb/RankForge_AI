@@ -8,10 +8,12 @@
 | Piece | Where |
 |---|---|
 | Live cluster | `Cluster/pg` in namespace `data` ([chart](../../deploy/helm/postgres/)) |
-| Backups | `gs://<project>-dev-backups/local/<serverName>/`: `base/` (daily base backups) and `wals/` (WAL, shipped at least every 5 min by `archive_timeout`) |
+| Backups | `gs://<project>-dev-backups/local/<serverName>/`: `base/` (daily base backups) and `wals/` (WAL, shipped at least every 2 min by `archive_timeout`, leaving 3 min of the 5-min RPO for the upload) |
 | Folder name | `serverName` = `pg-` + the first 8 characters of the `kube-system` namespace UID. Each new cluster gets a new, empty folder, because barman refuses to archive into a folder holding another cluster's WAL. |
 | Key | `deploy/secrets/local/backups-gcs.enc.yaml` (SOPS), Secret `backups-gcs`, key `gcs.json`, SA `rf-dev-backups` |
 | Retention | 14 days of base backups and WAL |
+| Owner password | SOPS only: `pg-owner` (namespace `data`, read by the operator via `bootstrap.initdb.secret` and `managed.roles`) and `db` (namespace `app`, `DATABASE_URL`). CloudNativePG generates no `pg-app` secret. **Rotation:** put the new password in both files, then run `deploy/secrets/apply.sh`. The operator changes the role, and the app picks it up on restart. |
+| Drill marker | table `drill.restore_drill`: its own schema, so Alembic never sees it |
 
 Find the folder of the cluster you lost:
 ```bash

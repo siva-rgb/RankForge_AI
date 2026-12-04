@@ -53,6 +53,13 @@ resource "google_storage_bucket" "bucket" {
     enabled = each.value.versioned
   }
 
+  # Deleted files (and deleted old versions) stay recoverable for 7 days. Even a leaked writer key
+  # with objectAdmin cannot remove them sooner. This is Google's default, written here so it can't
+  # silently change; storage.sh checks it.
+  soft_delete_policy {
+    retention_duration_seconds = 604800
+  }
+
   # Versioned buckets: delete old (noncurrent) versions after var.noncurrent_days, so deleted
   # backups stop being billed and the bucket can't grow forever.
   dynamic "lifecycle_rule" {

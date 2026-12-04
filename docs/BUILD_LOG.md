@@ -670,6 +670,37 @@ The plan was revised the same way as for DEC-LOCAL-DEV, by editing `.genesis/pro
   - `alembic_version` = `0001`;
   - the API is Running after the Job completed;
   - `check-secrets` ok with the new files.
+- **Gate run 1 (2026-12-04):**
+  - `storage-dev-backups`: pass;
+  - `restore-local`: pass (WAL after 286 s, restore 86 s);
+  - `clean-tree`: **fail**, because `.mypy_cache/` and `.ruff_cache/` were in the repo. Claude's shell doesn't load `~/.bashrc`, so its Round 5 lint run wrote caches into the repo. They were deleted, and Claude now sets the cache folders itself.
+- **Independent review: "approve with follow-ups", nothing blocking.** The owner asked Claude to fix findings 1–7 at once (Round 7). Findings 8–11 went to G1 as notes.
+- **Round 7: review fixes (made by Claude, at the owner's request).**
+  1. The drill now fails if the marker's WAL arrives after the RPO. It used to pass up to 60 s late.
+  2. `archive_timeout` went from 5 min to 2 min. Before, the timeout alone used the whole RPO; both drills took 286–287 s against 300. It's applied to the live cluster (`show archive_timeout` = `2min`).
+  3. The drill's marker table moved to its own schema, `drill.restore_drill`, so Alembic autogenerate will never propose dropping it. The old `public.restore_drill` (2 marker rows) was dropped.
+  4. The owner password now comes only from SOPS. `bootstrap.initdb.secret: pg-owner` means new clusters get no generated `pg-app`. The stale `pg-app` on the live cluster, which held a different password (checked by hash), was deleted, and the operator didn't recreate it. The migrate Job still logs in. Rotation (change both SOPS files) is in the runbook.
+  5. The drill no longer exits without a message: every `kubectl exec` has `|| die`. A `failed` backup stops the drill at once instead of after 15 minutes. It uses the cluster's `currentPrimary`, not `pg-1`.
+  6. The drill deletes its `Backup` object on exit.
+  7. `storage.sh` reports `FAIL … cannot read its IAM policy` instead of exiting silently. The indentation was also tidied.
+
+  G1 notes added from the review:
+  - helm `--timeout` of at least 11 minutes;
+  - 5432 between Postgres pods once there are several instances, and narrower egress;
+  - a prod disk-region check, Workload Identity and backup retention protection;
+  - the image pinned by digest.
+- **Gate run 2 (2026-12-04):** all three passed (WAL after **103 s**, down from 286 s, thanks to the 2-minute `archive_timeout`; restore 76 s).
+- **Round 8: the G1 follow-ups that can be done locally (made by Claude, at the owner's request).**
+  - **8. Migrate timeout.** The Job's `activeDeadlineSeconds` went from 600 to 270, so it fails on its own, with logs, before Helm's default 5-minute wait. CD needs no special `--timeout`. A migration longer than that must be split or done online.
+  - **9. Replication.** New policy `allow-postgres-replication`: Postgres pods may reach each other on 5432, both ways. Proved by running 2 instances for a short time: `pg-2` was `streaming` from `pg-1`, then scaled back to 1. `netpol.sh local` is still ok.
+  - **10. Backup protection.** GCS keeps deleted files for 7 days (soft delete), even against a leaked writer key. That setting is now written in the storage module (`terraform plan`: no changes) and checked by `storage.sh` as check 6.
+  - **11. Image digest.** The Postgres image is pinned by digest (`…@sha256:fd5815e5…`), which is the same image that was already running.
+
+  **Still in G1** (they need GCP servers or a different network plugin):
+  - egress restricted by domain name;
+  - a check in the prod drill that the database disk is in asia-south1;
+  - Workload Identity instead of the SA key file;
+  - a bucket retention policy for prod.
 
 ---
 

@@ -1,4 +1,6 @@
-image: ghcr.io/cloudnative-pg/postgresql:16.16-standard-trixie # PG 16; "standard" images include pgvector
+# PG 16; "standard" images include pgvector. Pinned by digest: the tag is for people, the digest is what runs
+# (a tag can be moved to other contents). To upgrade: docker buildx imagetools inspect <new tag>, copy the Digest.
+image: ghcr.io/cloudnative-pg/postgresql:16.16-standard-trixie@sha256:fd5815e556d77de35e1a01ebbbdd6a3b51912a96f512ce54588de053701c90d0
 instances: 1          # local: one; staging/prod set more in G1
 storage: 5Gi
 backups:

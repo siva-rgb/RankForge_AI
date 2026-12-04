@@ -9,11 +9,13 @@ spec:
     size: {{ .Values.storage }}
   postgresql:
     parameters:
-      archive_timeout: "5min" # RPO: ship a WAL file at least every 5 minutes
+      archive_timeout: "2min" # ship a WAL file at least every 2 minutes: RPO is 5, the rest is upload margin
   bootstrap:
     initdb:
       database: rankforge
       owner: rankforge
+      secret:
+        name: pg-owner  # SOPS (deploy/secrets/<env>/pg-owner.enc.yaml): new clusters get no generated pg-app secret
       postInitApplicationSQL:
         - CREATE EXTENSION IF NOT EXISTS vector;
   plugins:
@@ -22,7 +24,7 @@ spec:
       parameters:
         barmanObjectName: backups
         serverName: {{ required "backups.serverName is required" .Values.backups.serverName | quote }}
-  managed:
+  managed:  # keeps the owner password equal to pg-owner on existing clusters too (rotation = change both SOPS files)
     roles:
       - name: rankforge
         ensure: present

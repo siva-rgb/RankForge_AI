@@ -103,3 +103,30 @@ spec:
         - { protocol: TCP, port: 443 }    # Google Cloud Storage
         - { protocol: TCP, port: 6443 }   # Kubernetes API server
 
+---
+# 7. data: Postgres pods may reach each other on 5432 (replicas stream WAL from the primary; pg_rewind
+#    after a failover). Needed as soon as a cluster has more than one instance (staging/prod).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-postgres-replication
+  namespace: data
+spec:
+  podSelector:
+    matchExpressions:
+      - { key: cnpg.io/cluster, operator: Exists }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - { key: cnpg.io/cluster, operator: Exists }
+      ports:
+        - { protocol: TCP, port: 5432 }
+  egress:
+    - to:
+        - podSelector:
+            matchExpressions:
+              - { key: cnpg.io/cluster, operator: Exists }
+      ports:
+        - { protocol: TCP, port: 5432 }

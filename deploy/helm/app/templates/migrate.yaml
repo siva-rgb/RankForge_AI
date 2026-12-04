@@ -16,7 +16,9 @@ metadata:
     helm.sh/hook-delete-policy: before-hook-creation  # keeps the last run's logs until the next run
 spec:
   backoffLimit: 2              # 3 tries in all
-  activeDeadlineSeconds: 600   # then give up: a stuck migration must fail the deploy, not hang it
+  activeDeadlineSeconds: 270   # give up before Helm's default 5-minute wait, so a stuck migration fails the
+                               # Job itself (clear error, logs kept) instead of Helm timing out first.
+                               # A migration that needs longer must be split, or run online (expand/contract).
   template:
     metadata:
       labels: {{- include "rf.labels" . | nindent 8 }}
