@@ -842,6 +842,36 @@ Next task: **F0.8** (Prometheus, Grafana, Alertmanager).
 
 Next task: **F0.9** (CD).
 
+### F0.9: Continuous delivery (started 2026-12-05)
+
+**Design:**
+- **One deploy script, `deploy/deploy.sh <env> [sha]`, used both locally and by CI.** It runs `helm upgrade --install` with the images CI's `push-images` job already built (`ghcr.io/siva-rgb/rankforge_ai/{api,web}:<sha>`, public, so no pull secret).
+- **Settings per environment** live in `deploy/env/<env>.env`.
+- Helm runs the migrate hook first. `--rollback-on-failure` (Helm 4's name for `--atomic`) restores the previous release if anything fails.
+- **Locally, the app is run by Tilt or by CD, never both.** Helm won't adopt objects Tilt created, so `deploy.sh local` refuses until `tilt down` has been run. Postgres and monitoring are untouched either way.
+- Rounds:
+  1. `deploy.sh` and `local.env`;
+  2. `templates/jobs/` (migrate + a generic seed Job);
+  3. `smoke.sh` (the deployed `/version` must equal `git HEAD`);
+  4. `rollback.sh`;
+  5. `cd.yml`, switched off until G1 like `terraform.yml`.
+
+- **Round 1: `deploy/deploy.sh` and `deploy/env/local.env`.**
+  - Claude wrote the settings file and the guards:
+    - refuse while Tilt owns the namespace;
+    - the SHA must be a full 40-character commit ID, because a short one could match more than one commit, and image tags must match exactly.
+  - The owner wrote:
+    - Part A, the image check (`docker manifest inspect` for api and web, before Helm touches anything);
+    - Part B, the `helm upgrade --install`, with `--set` overriding `values-local.yaml`'s Tilt images, and the revision read from `helm history -o json`.
+  - Review fix: the first paste put a second copy of Part A where Part B belonged. The script printed `ok` and deployed nothing, which `helm list` (empty) showed.
+
+  Proved by (2026-12-05):
+  - `tilt down`, then `deploy.sh local`: revision 1 `Install complete`. api and web run `ghcr.io/…:3593ea2…`, and the migrate Job ran from the same image;
+  - `https://rankforge.localhost:8443/version` returns `{"sha":"3593ea28…"}`, equal to `git rev-parse HEAD`;
+  - a second run: revision 2 `Upgrade complete` in 19 s, and the migrate hook ran again (6 s).
+
+  Note: Claude ran `docker logout ghcr.io` while checking that the images are public. Nothing in the project needs that login.
+
 ---
 
 ## Glossary
