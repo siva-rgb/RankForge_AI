@@ -760,6 +760,34 @@ Next task: **F0.8** (Prometheus, Grafana, Alertmanager).
 
   Lesson: Git Bash rewrites `/etc/...` arguments into Windows paths, even when the path is inside a pod. Prefix that one command with `MSYS_NO_PATHCONV=1`.
 
+- **Round 2: scrape Postgres, the RankForge alert rules.**
+  - New chart `deploy/helm/observability` (`rankforge-observability`), installed by `up.sh` after the stack:
+    - PodMonitor `postgres`: every `cnpg.io/cluster` pod in `data`, port `metrics` (9187);
+    - PrometheusRule `rankforge`, with 4 alerts:
+
+      | Alert | Fires when | For | Severity |
+      |---|---|---|---|
+      | `PostgresDown` | `cnpg_collector_up` is 0 or missing | 2 min | critical |
+      | `PostgresWALArchivingFailing` | archiver failures rose in 10 min | 5 min | critical |
+      | `PostgresBackupTooOld` | newest base backup older than 26 h | 30 min | warning |
+      | `APIUnavailable` | api has 0 available replicas, or the series is missing | 2 min | critical |
+
+  - Metric choices, read from the live pods:
+    - backup age uses the Barman plugin's `barman_cloud_cloudnative_pg_io_last_available_backup_timestamp`, because CNPG's own `cnpg_collector_last_available_backup_timestamp` is always 0 when backups go through the plugin;
+    - WAL alerts on failures, not on "seconds since last archive", because an idle database rightly archives nothing.
+  - NetworkPolicy 8, `allow-prometheus-scrape`: Postgres pods accept 9187 only from Prometheus pods in `observability`.
+  - Review fix: the owner's first PodMonitor had the wrong API group (`coreos.com`), no `kind`, its `name` outside `metadata`, and a malformed `namespaceSelector`. Claude supplied the corrected file.
+
+  Proved by (2026-12-05):
+  - `helm lint`: no warnings;
+  - Prometheus target `observability/postgres` (pg-1:9187) `up = 1`, so the scrape passes NetworkPolicy 8;
+  - rule groups loaded: `rankforge.postgres` 3 rules, `rankforge.app` 1, none pending;
+  - live values: `cnpg_collector_up` 1, archiver failures 0, newest backup 0.08 h old, api 1 replica;
+  - `netpol.sh local`: ok;
+  - **live alert:** api scaled to 0 at 08:44:20 UTC, so `APIUnavailable` fired and reached `#alerts` at 08:47:53 (2 min `for` + scrape and evaluation + 30 s `group_wait`). Scaled back at 08:48:01, and the resolved message was sent at 08:52:46 (next 5 min group interval). Discord counter 2 sent, 0 failed.
+
+  Lesson: the Prometheus 3 image has no `wget`. Query it with `promtool query instant http://localhost:9090 '<expr>'` inside the pod.
+
 ---
 
 ## Glossary

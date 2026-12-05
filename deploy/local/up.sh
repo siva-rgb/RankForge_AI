@@ -43,6 +43,8 @@ helm upgrade --install monitoring prometheus-community/kube-prometheus-stack --v
   --kube-context "$CTX" --namespace observability -f deploy/helm/observability/stack-values.yaml \
   --wait --timeout 10m >/dev/null
 echo "up.sh: monitoring ready (Grafana: kubectl -n observability port-forward svc/monitoring-grafana 13001:80)"
+helm upgrade --install rankforge-observability deploy/helm/observability --kube-context "$CTX" \
+  --namespace observability --wait --timeout 5m >/dev/null  # our PodMonitor + alert rules
 
 kubectl config set-context --current --namespace "$NS" >/dev/null
 

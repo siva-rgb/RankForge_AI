@@ -1,0 +1,22 @@
+{{- /*
+  Tells Prometheus to scrape the Postgres pods' metrics (CloudNativePG's exporter + the Barman plugin's
+  backup metrics), port "metrics" = 9187. NetworkPolicy allow-prometheus-scrape opens that port.
+*/}}
+# YOUR PART A: a PodMonitor (apiVersion monitoring.coreos.com/v1) named "postgres" with:
+#   - namespaceSelector: matchNames [data]          (the pods live in data; this object lives in observability)
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: postgres
+spec:
+  namespaceSelector: 
+    matchNames: [data]
+  selector:
+    matchExpressions:
+      - { key: cnpg.io/cluster, operator: Exists}
+  podMetricsEndpoints:
+    - port: metrics
+  
+
+#   - selector: matchExpressions: cnpg.io/cluster Exists   (every Postgres pod, like the NetworkPolicies)
+#   - podMetricsEndpoints: one entry with  port: metrics

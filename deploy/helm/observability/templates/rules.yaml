@@ -1,0 +1,72 @@
+{{- /*
+  RankForge alerts (F0.8). Severity: critical = act now (Discord), warning = act today.
+  Metric names were read from the live pods; see docs/BUILD_LOG.md F0.8 round 2.
+  No {{ }} in annotations: Helm would try to fill them in.
+*/}}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: rankforge
+spec:
+  groups:
+    - name: rankforge.postgres
+      rules:
+        - alert: PostgresDown
+          # == 0: Postgres reports itself down. absent(): no series at all, the pod is gone.
+          expr: |
+            cnpg_collector_up{namespace="data"} == 0
+              or absent(cnpg_collector_up{namespace="data"})
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: Postgres is down
+            description: >-
+              The database in namespace data has not been up for 2 minutes; the API cannot read or
+              write. Check: kubectl -n data get cluster pg, then the pg-1 pod logs.
+              If the data is lost, follow docs/runbooks/restore.md.
+
+        - alert: PostgresWALArchivingFailing
+          # Failures, not "time since last archive": an idle database rightly archives nothing.
+          expr: |
+            increase(cnpg_pg_stat_archiver_failed_count{namespace="data"}[10m]) > 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: Postgres cannot ship WAL to the backups bucket
+            description: >-
+              WAL archiving has been failing for 5 minutes, so the 5-minute RPO is not being met and
+              WAL is piling up on the Postgres disk. Check the plugin-barman-cloud sidecar logs in
+              pg-1 (bucket permissions, the backups-gcs key, egress on 443). See docs/runbooks/restore.md.
+
+        - alert: PostgresBackupTooOld
+          # Daily backup at 02:00 + 2 h grace. A value of 0 (never backed up) fires too.
+          expr: |
+            time() - barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{namespace="data"}
+              > 26 * 3600
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: Postgres has no base backup from the last 26 hours
+            description: >-
+              The daily base backup (ScheduledBackup pg-daily) did not complete. A restore would need
+              to replay more WAL, or may be impossible. Check: kubectl -n data get backup, and the
+              status.error of the newest one. See docs/runbooks/restore.md.
+
+    - name: rankforge.app
+      rules:
+        - alert: APIUnavailable
+          expr: |
+            kube_deployment_status_replicas_available{namespace="app", deployment="api"} < 1
+              or absent(kube_deployment_status_replicas_available{namespace="app", deployment="api"})
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: The RankForge API has no running replica
+            description: >-
+              No api pod has been ready for 2 minutes, so the site cannot serve requests.
+              Check: kubectl -n app get pods, then describe the api pod (crash, image pull,
+              failed migrate Job).

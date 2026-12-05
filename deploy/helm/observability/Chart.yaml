@@ -1,0 +1,5 @@
+apiVersion: v2
+name: rankforge-observability
+description: RankForge's own monitoring objects (what to scrape, which alerts), on top of kube-prometheus-stack
+type: application
+version: 0.1.0

@@ -130,3 +130,23 @@ spec:
               - { key: cnpg.io/cluster, operator: Exists }
       ports:
         - { protocol: TCP, port: 5432 }
+---
+# 8. data: Prometheus (in observability) may read the Postgres pods' metrics on 9187 (F0.8).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-prometheus-scrape
+  namespace: data
+spec:
+  podSelector:
+    matchExpressions:
+      - { key: cnpg.io/cluster, operator: Exists }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:                          # both selectors in ONE item = namespace AND pod must match
+            matchLabels: { kubernetes.io/metadata.name: observability }
+          podSelector:
+            matchLabels: { app.kubernetes.io/name: prometheus }
+      ports:
+        - { protocol: TCP, port: 9187 }
