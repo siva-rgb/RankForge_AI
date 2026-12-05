@@ -54,10 +54,11 @@ RUN="$(date +%s)"   # a new label value each run, so Alertmanager never treats i
 #   - --end=<UTC time 2 minutes from now, format 2026-12-05T10:21:20Z>   (hint: date -u -d '+2 min' +...)
 #   - if amtool fails: die "cannot send the test alert"
 # ---------------------------------------------------------------------------------------------
-END="$(date -u -d '+2 min' +%Y-%m-%dT%H:%M:%SZ)"
+NOW="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+END="$(date -u -d '+2 min' +%Y-%m-%dT%H:%M:%SZ)"   # Alertmanager resolves the alert by itself at this time
 amtool alert add RankForgeAlertTest severity=info run="$RUN" \
   --annotation='summary="Test from deploy/checks/alert.sh - no action needed"' \
-  --end="$END" >/dev/null || die "cannot send the test alert"
+  --start="$NOW" --end="$END" >/dev/null || die "cannot send the test alert"
 
 # ---- YOUR PART B ---------------------------------------------------------------------------
 # Wait up to 120 s (group_wait is 30 s), checking every 5 s with: read -r sent failed < <(counters)
