@@ -90,7 +90,7 @@
 
 ### F0.8 — Prometheus, Grafana, Alertmanager; alert routing to the team with its webhook secret from the secrets baseline
 
-- state/risk: active / low
+- state/risk: done / low
 - requirements: NFR-3
 - scope: deploy/helm/observability/, deploy/checks/alert.sh
 - gates: alert-local: bash deploy/checks/alert.sh local, clean-tree: bash scripts/doctor.sh --clean-tree
@@ -98,7 +98,7 @@
 
 ### F0.9 — CD via helm upgrade from CI, written with deploy jobs switched on in G1 (as terraform.yml); hello-world API + web deployed to the local cluster from CI-built images; a migrate job and a generic seed job (templates in deploy/helm/app/templates/jobs/, command set per environment); deploy/checks/smoke.sh <env> [path] asserts the deployed /version SHA equals git HEAD; rollback tested locally (S0 exit, local)
 
-- state/risk: queued / medium
+- state/risk: active / medium
 - requirements: NFR-10, NFR-3
 - scope: .github/workflows/cd.yml, deploy/env/, deploy/checks/smoke.sh, deploy/checks/rollback.sh, deploy/helm/app/templates/jobs/
 - gates: smoke-local: bash deploy/checks/smoke.sh local, rollback-local: bash deploy/checks/rollback.sh local, clean-tree: bash scripts/doctor.sh --clean-tree, independent-review: pending

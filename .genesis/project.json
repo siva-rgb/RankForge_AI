@@ -9,7 +9,7 @@
     "non_goals": [],
     "trust_boundary": "local repository",
     "created_at": "2026-11-27T14:12:16.638Z",
-    "updated_at": "2026-12-05T11:07:30.071Z"
+    "updated_at": "2026-12-05T11:19:20.058Z"
   },
   "policy": {
     "ponytail": "full",
@@ -25,9 +25,9 @@
   "lifecycle": {
     "phase": "build",
     "status": "active",
-    "active_task": "F0.8",
+    "active_task": "F0.9",
     "blocker": null,
-    "next_action": "Run the task pre-flight."
+    "next_action": "Run the task pre-flight. Long-running: run all of this task's gates in one call from Git Bash with 'genesis gate . <task> --timeout 1800000'."
   },
   "commands": {},
   "workflow": {
@@ -1165,7 +1165,7 @@
     {
       "id": "F0.8",
       "outcome": "Prometheus, Grafana, Alertmanager; alert routing to the team with its webhook secret from the secrets baseline",
-      "state": "active",
+      "state": "done",
       "risk": "low",
       "owner": null,
       "scope": [
@@ -1187,9 +1187,9 @@
           "status": "pass",
           "evidence": {
             "path": ".genesis/evidence/F0.8-alert-local.json",
-            "source_hash": "18454ea163c7a8d071519a076ab88a70746ef2c20d583aa8d48a7e0d20ad8e10",
-            "hash": "58ec3b0b907fa3df801dea090d983597288ed571734dd882a8e85bc1f8a35aee",
-            "observed_at": "2026-12-05T10:58:01.402Z"
+            "source_hash": "d0f26e48c92eb243f1b6a8aeb6b588d5e56f5175d0ffc28dce81e3edd82d1894",
+            "hash": "31b70e6cb094ee8a4919d31d29d117cb766f51a73240d54df5aafe33da65e427",
+            "observed_at": "2026-12-05T11:18:00.701Z"
           }
         },
         {
@@ -1199,24 +1199,26 @@
           "status": "pass",
           "evidence": {
             "path": ".genesis/evidence/F0.8-clean-tree.json",
-            "source_hash": "18454ea163c7a8d071519a076ab88a70746ef2c20d583aa8d48a7e0d20ad8e10",
-            "hash": "236247587ab07783b5407651c3e7e6016cd8cb7d5d46c46c0e00811399f01c9e",
-            "observed_at": "2026-12-05T10:58:01.764Z"
+            "source_hash": "d0f26e48c92eb243f1b6a8aeb6b588d5e56f5175d0ffc28dce81e3edd82d1894",
+            "hash": "422b7bfcf878a8b14a50ba498eef2d659d779c9f578d1216b814adf6aec83a91",
+            "observed_at": "2026-12-05T11:18:01.020Z"
           }
         }
       ],
       "next_action": "Run the task pre-flight.",
       "blocker": null,
-      "notes": [],
+      "notes": [
+        "Independent review (2026-12-05, extra: F0.8 is low risk and has no review gate): 11 findings; 8 fixed and verified in 9981698, 6/7/11 recorded on G1. Owner (siva-rgb) signed off on 2026-12-05."
+      ],
       "failures": [],
       "limitations": [],
       "created_at": "2026-11-27T18:18:09.376Z",
-      "updated_at": "2026-12-05T10:58:01.876Z"
+      "updated_at": "2026-12-05T11:19:20.058Z"
     },
     {
       "id": "F0.9",
       "outcome": "CD via helm upgrade from CI, written with deploy jobs switched on in G1 (as terraform.yml); hello-world API + web deployed to the local cluster from CI-built images; a migrate job and a generic seed job (templates in deploy/helm/app/templates/jobs/, command set per environment); deploy/checks/smoke.sh <env> [path] asserts the deployed /version SHA equals git HEAD; rollback tested locally (S0 exit, local)",
-      "state": "queued",
+      "state": "active",
       "risk": "medium",
       "owner": null,
       "scope": [

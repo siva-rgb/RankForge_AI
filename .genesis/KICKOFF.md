@@ -10,11 +10,11 @@ Load the official Ponytail skill at `full`. Verify repository state and baseline
 - mode/profile: init / prototype
 - workflow: new-product / build
 - phase/status: build / active
-- active task: F0.8 — Prometheus, Grafana, Alertmanager; alert routing to the team with its webhook secret from the secrets baseline
+- active task: F0.9 — CD via helm upgrade from CI, written with deploy jobs switched on in G1 (as terraform.yml); hello-world API + web deployed to the local cluster from CI-built images; a migrate job and a generic seed job (templates in deploy/helm/app/templates/jobs/, command set per environment); deploy/checks/smoke.sh <env> [path] asserts the deployed /version SHA equals git HEAD; rollback tested locally (S0 exit, local)
 - owner: unassigned
 - blocker: none
-- next action: Run the task pre-flight.
-- source hash: a368de920cbd8546084792fe00a88af68b4894550f8b0e66e4f792d10de6f46e
+- next action: Run the task pre-flight. Long-running: run all of this task's gates in one call from Git Bash with 'genesis gate . <task> --timeout 1800000'.
+- source hash: d0f26e48c92eb243f1b6a8aeb6b588d5e56f5175d0ffc28dce81e3edd82d1894
 - phase instruction: Implement only the active task and prove it against current sources.
 - specification: SPEC.md / approved
 - requirements: AC-1, AC-10, AC-11, AC-12, AC-13, AC-14, AC-15, AC-16, AC-17, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-8, AC-9, FR-1, FR-10, FR-11, FR-12, FR-13, FR-14, FR-15, FR-16, FR-17, FR-18, FR-19, FR-2, FR-20, FR-21, FR-22, FR-23, FR-24, FR-25, FR-26, FR-27, FR-28, FR-29, FR-3, FR-30, FR-31, FR-32, FR-33, FR-4, FR-5, FR-6, FR-7, FR-8, FR-9, NFR-1, NFR-10, NFR-11, NFR-2, NFR-3, NFR-4, NFR-5, NFR-6, NFR-7, NFR-8, NFR-9
@@ -32,10 +32,11 @@ Load the official Ponytail skill at `full`. Verify repository state and baseline
 - F0.7: Secrets baseline before any credentialed component: SOPS or Sealed Secrets, default-deny NetworkPolicies for the data namespace, encrypted volumes; no plaintext secrets in git · proof: .genesis/evidence/F0.7-no-secrets.json, .genesis/evidence/F0.7-netpol-local.json, .genesis/evidence/F0.7-clean-tree.json, independent-review:pass
 - F0.6: Object storage as code: Terraform module deploy/terraform/modules/storage (buckets assets (CDN), corpus-restricted (access-logged), backups (off-cluster), plus their logs bucket; all private, versioned where needed, in the region given) and the dev root deploy/terraform/envs/dev (asia-south1), validated. Nothing is applied now (DEC-BUCKETS-LATER): the dev backups bucket is created in F0.5, the other dev buckets in F0.6b before ingestion, staging/prod buckets in G1 · proof: .genesis/evidence/F0.6-tf-validate-dev.json, .genesis/evidence/F0.6-tf-fmt.json, .genesis/evidence/F0.6-clean-tree.json, independent-review:pass
 - F0.5: PostgreSQL 16 + pgvector (CloudNativePG or managed) with credentials from the secrets baseline; WAL archiving to the off-cluster backups bucket; Alembic setup run from CD; restore drills within RPO 5 min / RTO 4 h, including restoring the latest prod backup into a scratch namespace; database and backups in an India region (checked by the drill). Now: CloudNativePG on the local cluster, WAL archive to the dev backups bucket (GCS, India), local restore drill; staging/prod drills in G1; creates only the dev backups bucket from the F0.6 module, with a service-account credential for it from the secrets baseline (DEC-BUCKETS-LATER), checked to be private and in India by deploy/checks/storage.sh dev backups · proof: .genesis/evidence/F0.5-storage-dev-backups.json, .genesis/evidence/F0.5-restore-local.json, .genesis/evidence/F0.5-clean-tree.json, independent-review:pass
+- F0.8: Prometheus, Grafana, Alertmanager; alert routing to the team with its webhook secret from the secrets baseline · proof: .genesis/evidence/F0.8-alert-local.json, .genesis/evidence/F0.8-clean-tree.json
 
 ## Active evidence and failures
 
-- gates: alert-local:stale (.genesis/evidence/F0.8-alert-local.json), clean-tree:stale (.genesis/evidence/F0.8-clean-tree.json)
+- gates: smoke-local:pending, rollback-local:pending, clean-tree:pending, independent-review:pending
 - failures: none recorded
 - limitations: none recorded
 - notes: none recorded

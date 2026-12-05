@@ -2,21 +2,21 @@
   "task": "F0.8",
   "gate": "alert-local",
   "command": "bash deploy/checks/alert.sh local",
-  "started_at": "2026-12-05T10:57:27.031Z",
-  "observed_at": "2026-12-05T10:58:01.402Z",
+  "started_at": "2026-12-05T11:17:46.912Z",
+  "observed_at": "2026-12-05T11:18:00.701Z",
   "exit_code": 0,
   "signal": null,
-  "stdout": "ok   routing: alerts -> discord, Watchdog -> null\nok   4 RankForge rules loaded; Postgres scraped\nok   Prometheus delivers alerts to Alertmanager (Watchdog present)\nok   test alert delivered to Discord after 32s (sent 7 -> 8, 0 new failures)\nalert.sh: ok (alerts reach Discord)\n",
+  "stdout": "ok   routing: alerts -> discord, test alert -> discord-test, Watchdog -> null\nok   4 RankForge rules loaded; Postgres scraped\nok   Prometheus delivers alerts to Alertmanager (Watchdog present)\nok   test alert delivered to Discord after 11s (sent 10 -> 11, 0 new failures)\nalert.sh: ok (alerts reach Discord)\n",
   "stderr": "",
   "revision": {
-    "commit": "0753b27adc545795b5a3d4ad72f8f2199e86924b",
+    "commit": "9981698e0f053177ee453929c7adc185534e6a23",
     "dirty": false
   },
-  "source_hash": "18454ea163c7a8d071519a076ab88a70746ef2c20d583aa8d48a7e0d20ad8e10",
+  "source_hash": "d0f26e48c92eb243f1b6a8aeb6b588d5e56f5175d0ffc28dce81e3edd82d1894",
   "environment": {
     "node": "v26.13.1",
     "platform": "win32",
     "arch": "x64"
   },
-  "hash": "58ec3b0b907fa3df801dea090d983597288ed571734dd882a8e85bc1f8a35aee"
+  "hash": "31b70e6cb094ee8a4919d31d29d117cb766f51a73240d54df5aafe33da65e427"
 }

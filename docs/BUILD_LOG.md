@@ -832,6 +832,16 @@ Next task: **F0.8** (Prometheus, Grafana, Alertmanager).
 
   Lesson: `alertmanager_notifications_total` counts attempts, not deliveries. To prove a message arrived, use `alertmanager_notification_requests_total` minus `alertmanager_notification_requests_failed_total`.
 
+- **Gate run 2 (2026-12-05):** `alert-local` and `clean-tree` passed at `9981698`.
+- **Sign-off:** F0.8 is low risk and has no `independent-review` gate (the approve command answered `unknown gate`). The review was an extra step. The owner signed off on its outcome, recorded as a note on the task.
+
+**F0.8 completed (2026-12-05).**
+- Prometheus, Alertmanager and Grafana run in `observability`.
+- Postgres and the API are watched by 4 RankForge alerts.
+- Alerts reach `#alerts` on Discord, with the webhook held in SOPS only. `alert.sh local` proves real delivery on every run.
+
+Next task: **F0.9** (CD).
+
 ---
 
 ## Glossary
