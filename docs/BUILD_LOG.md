@@ -788,6 +788,22 @@ Next task: **F0.8** (Prometheus, Grafana, Alertmanager).
 
   Lesson: the Prometheus 3 image has no `wget`. Query it with `promtool query instant http://localhost:9090 '<expr>'` inside the pod.
 
+- **Round 3: the gate check, `deploy/checks/alert.sh local`.**
+  - Claude wrote the checks that read state. Each one fails with the next thing to look at:
+    1. routing: `RankForgeAlertTest` goes to `discord`, Watchdog goes to `null` (`amtool config routes test`);
+    2. the 4 RankForge rules are loaded, and Postgres is being scraped (`promtool query instant`);
+    3. Watchdog is present in Alertmanager, so Prometheus delivers alerts to it.
+  - The owner wrote the delivery test:
+    - Part A sends `RankForgeAlertTest` with a new `run=<epoch>` label each run (so the 4 h `repeat_interval` never swallows it as a duplicate) and a 2 min end time, so it resolves by itself;
+    - Part B polls Alertmanager's own Discord counters for 120 s. A rise in failures stops it at once; a rise in sent passes.
+  - Review fixes:
+    - `END= "$(date …)"`: the space after `=` made bash run the timestamp as a command (`command not found`, stopped by `set -e`, nothing sent);
+    - no `--start`: Alertmanager then copies the end time into `startsAt`, so the message claimed the alert started 2 min after it was sent. Now `--start` is set as well.
+
+  Proved by the owner's run (2026-12-05 10:40 UTC): 4 `ok` lines, Discord counter 2 → 3, 0 failures.
+
+  Lesson: an alert sent with only an end time gets `startsAt = endsAt`. Always give amtool both.
+
 ---
 
 ## Glossary
