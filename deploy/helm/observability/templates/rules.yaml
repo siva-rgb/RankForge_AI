@@ -27,9 +27,12 @@ spec:
               If the data is lost, follow docs/runbooks/restore.md.
 
         - alert: PostgresWALArchivingFailing
-          # Failures, not "time since last archive": an idle database rightly archives nothing.
+          # Still failing: the last failure is newer than the last success. One failure that a retry
+          # fixes clears at once (the success is newer). Not "time since last archive": an idle
+          # database rightly archives nothing.
           expr: |
-            increase(cnpg_pg_stat_archiver_failed_count{namespace="data"}[10m]) > 0
+            cnpg_pg_stat_archiver_last_failed_time{namespace="data"}
+              > cnpg_pg_stat_archiver_last_archived_time{namespace="data"}
           for: 5m
           labels:
             severity: critical
@@ -42,9 +45,11 @@ spec:
 
         - alert: PostgresBackupTooOld
           # Daily backup at 02:00 + 2 h grace. A value of 0 (never backed up) fires too.
+          # absent(): the metric vanished (plugin renamed it, sidecar missing), so backups are unwatched.
           expr: |
             time() - barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{namespace="data"}
               > 26 * 3600
+              or absent(barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{namespace="data"})
           for: 30m
           labels:
             severity: warning
@@ -58,9 +63,13 @@ spec:
     - name: rankforge.app
       rules:
         - alert: APIUnavailable
+          # absent() = the api Deployment doesn't exist. Off locally (values.yaml apiMissingAlerts):
+          # Tilt creates and removes it on purpose, and before its first build it isn't there yet.
           expr: |
             kube_deployment_status_replicas_available{namespace="app", deployment="api"} < 1
+            {{- if .Values.apiMissingAlerts }}
               or absent(kube_deployment_status_replicas_available{namespace="app", deployment="api"})
+            {{- end }}
           for: 2m
           labels:
             severity: critical

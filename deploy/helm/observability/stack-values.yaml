@@ -45,8 +45,19 @@ alertmanager:
       routes:
         - matchers: ['alertname = "Watchdog"']  # ...except Watchdog: it always fires, to prove
           receiver: "null"                      # the pipeline works, and must never reach people
+        # deploy/checks/alert.sh's test alert: its own group per run (label run), sent after 5s,
+        # never a "resolved" message. So each run causes exactly one Discord send, independent
+        # of earlier runs still waiting in a 5-minute group cycle.
+        - matchers: ['alertname = "RankForgeAlertTest"']
+          receiver: discord-test
+          group_by: [run]
+          group_wait: 5s
     receivers:
       - name: "null"                    # no integrations: alerts sent here go nowhere
+      - name: discord-test              # same channel, no resolved message (alert.sh only)
+        discord_configs:
+          - webhook_url_file: /etc/alertmanager/secrets/alertmanager-discord/webhook-url
+            send_resolved: false
       - name: discord
         discord_configs:
           - webhook_url_file: /etc/alertmanager/secrets/alertmanager-discord/webhook-url
@@ -59,7 +70,7 @@ grafana:
     passwordKey: admin-password
   persistence: { enabled: false }  # dashboards will come from code; nothing to keep locally
   defaultDashboardsTimezone: Asia/Kolkata
-  resources: { requests: { cpu: 20m, memory: 128Mi }, limits: { memory: 512Mi } }  # Grafana 13 is OOM-killed at 256Mi
+  resources: { requests: { cpu: 20m, memory: 128Mi }, limits: { memory: 768Mi } }  # OOM-killed at 256Mi; peaked at 412 of 512Mi
 
 kube-state-metrics:
   resources: { requests: { cpu: 10m, memory: 32Mi }, limits: { memory: 128Mi } }

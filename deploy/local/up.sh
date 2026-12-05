@@ -43,8 +43,9 @@ helm upgrade --install monitoring prometheus-community/kube-prometheus-stack --v
   --kube-context "$CTX" --namespace observability -f deploy/helm/observability/stack-values.yaml \
   --wait --timeout 10m >/dev/null
 echo "up.sh: monitoring ready (Grafana: kubectl -n observability port-forward svc/monitoring-grafana 13001:80)"
+# Our PodMonitor + alert rules. apiMissingAlerts=false: Tilt deploys the api later (or not at all).
 helm upgrade --install rankforge-observability deploy/helm/observability --kube-context "$CTX" \
-  --namespace observability --wait --timeout 5m >/dev/null  # our PodMonitor + alert rules
+  --namespace observability --set apiMissingAlerts=false --wait --timeout 5m >/dev/null
 
 kubectl config set-context --current --namespace "$NS" >/dev/null
 

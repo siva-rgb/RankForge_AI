@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Alert check (F0.8): proves an alert really reaches the team's Discord channel.
 #   bash deploy/checks/alert.sh local        (staging/prod: task G1)
-#   1. Alertmanager routes RankForge alerts to Discord, and Watchdog to nowhere.
+#   1. Alertmanager routes RankForge alerts to Discord, the test alert to discord-test, Watchdog to nowhere.
 #   2. Prometheus has the 4 RankForge rules loaded and is scraping Postgres.
 #   3. Prometheus delivers to Alertmanager: the always-firing Watchdog alert is there.
-#   4. A test alert is delivered to Discord: the sent counter rises and no failure counter does.
-# Each run posts one test message (and its "resolved") in #alerts, named RankForgeAlertTest.
+#   4. A test alert is delivered to Discord: successful requests rise and failed requests don't.
+# Each run posts one test message in #alerts, named RankForgeAlertTest (no "resolved" message).
 set -euo pipefail
 
 ENV="${1:-}"
@@ -20,31 +20,40 @@ PROM="$(k get pod -l app.kubernetes.io/name=prometheus -o jsonpath='{.items[0].m
 
 amtool() { k exec "$AM" -c alertmanager -- amtool --alertmanager.url=http://localhost:9093 "$@"; }
 promql() { k exec "$PROM" -c prometheus -- promtool query instant http://localhost:9090 "$1"; }
-# Alertmanager's own Discord counters, printed as "<sent> <failed>" (failed = all reasons added up).
+# Alertmanager's own Discord HTTP request counters, printed as "<succeeded> <failed>".
+# Requests, not notifications_total: that one rises before each attempt, even one Discord rejects.
+# Returns non-zero (no output) if the metrics can't be read, so a broken read never looks like "0 0".
 counters() {
-  k exec "$AM" -c alertmanager -- wget -qO- http://localhost:9093/metrics | awk '
-    /^alertmanager_notifications_total\{integration="discord"\}/          { s += $2 }
-    /^alertmanager_notifications_failed_total\{integration="discord",/    { f += $2 }
-    END { print s + 0, f + 0 }'
+  local m
+  m="$(k exec "$AM" -c alertmanager -- wget -qO- http://localhost:9093/metrics)" || return 1
+  awk '
+    /^alertmanager_notification_requests_total\{integration="discord"/        { t += $2; n++ }
+    /^alertmanager_notification_requests_failed_total\{integration="discord"/ { f += $2; n++ }
+    END { if (n < 2) exit 1; print t - f, f }' <<<"$m"
 }
 
 # 1. Routing.
-[ "$(amtool config routes test alertname=RankForgeAlertTest)" = discord ] || die "alerts are not routed to the discord receiver"
+[ "$(amtool config routes test alertname=PostgresDown)" = discord ] || die "alerts are not routed to the discord receiver"
+[ "$(amtool config routes test alertname=RankForgeAlertTest)" = discord-test ] || die "the test alert is not routed to discord-test"
 [ "$(amtool config routes test alertname=Watchdog)" = null ] || die "Watchdog is not routed to the null receiver"
-ok "routing: alerts -> discord, Watchdog -> null"
+ok "routing: alerts -> discord, test alert -> discord-test, Watchdog -> null"
 
-# 2. Rules and scrape.
-rules="$(promql 'sum(prometheus_rule_group_rules{rule_group=~".*;rankforge[.].*"})' | sed -n 's/.*=> \([0-9]*\) @.*/\1/p')"
+# 2. Rules and scrape. Query into a variable first, so a failed kubectl exec says why.
+out="$(promql 'sum(prometheus_rule_group_rules{rule_group=~".*;rankforge[.].*"})')" || die "cannot query Prometheus"
+rules="$(sed -n 's/.*=> \([0-9]*\) @.*/\1/p' <<<"$out")"
 [ "$rules" = 4 ] || die "expected 4 RankForge rules loaded, found ${rules:-none}"
-promql 'up{job="observability/postgres"} == 1' | grep -q 'pod=' || die "Prometheus is not scraping Postgres (PodMonitor or NetworkPolicy 8)"
+out="$(promql 'up{job="observability/postgres"} == 1')" || die "cannot query Prometheus"
+grep -q 'pod=' <<<"$out" || die "Prometheus is not scraping Postgres (PodMonitor or NetworkPolicy 8)"
 ok "4 RankForge rules loaded; Postgres scraped"
 
 # 3. Prometheus -> Alertmanager.
-amtool alert query alertname=Watchdog -o simple | grep -q Watchdog || die "Watchdog missing: Prometheus is not delivering alerts to Alertmanager"
+out="$(amtool alert query alertname=Watchdog -o simple)" || die "cannot query Alertmanager"
+grep -q Watchdog <<<"$out" || die "Watchdog missing: Prometheus is not delivering alerts to Alertmanager"
 ok "Prometheus delivers alerts to Alertmanager (Watchdog present)"
 
 # 4. Alertmanager -> Discord.
-read -r sent0 failed0 < <(counters) || die "cannot read Alertmanager's metrics"
+out="$(counters)" || die "cannot read Alertmanager's Discord counters"
+read -r sent0 failed0 <<<"$out"
 RUN="$(date +%s)"   # a new label value each run, so Alertmanager never treats it as an already-sent duplicate
 
 # ---- YOUR PART A ---------------------------------------------------------------------------
@@ -69,7 +78,8 @@ amtool alert add RankForgeAlertTest severity=info run="$RUN" \
 # ---------------------------------------------------------------------------------------------
 t0=$(date +%s)
 while :; do
-  read -r sent failed < <(counters) || die "cannot read Alertmanager's metrics"
+  out="$(counters)" || die "cannot read Alertmanager's Discord counters"
+  read -r sent failed <<<"$out"
   # Failure first: if Discord rejects it, stop now with the reason, don't wait 2 minutes.
   (( failed <= failed0 )) || die "Discord delivery failed (failed $failed0 -> $failed; see: kubectl -n observability logs $AM -c alertmanager)"
   (( sent <= sent0 )) || break   # the sent counter rose: Discord accepted the message

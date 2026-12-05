@@ -804,6 +804,34 @@ Next task: **F0.8** (Prometheus, Grafana, Alertmanager).
 
   Lesson: an alert sent with only an end time gets `startsAt = endsAt`. Always give amtool both.
 
+- **Gate run 1 (2026-12-05):** `alert-local` and `clean-tree` passed at `0753b27`.
+
+- **Independent review: 11 findings.** The owner approved fixing 8 now; the other 3 are recorded on G1 (see below). Claude made the fixes.
+
+  | # | Finding | Fix |
+  |---|---|---|
+  | 1 (high) | The gate counted `alertmanager_notifications_total`, which rises **before** each attempt, so a Discord 5xx or blocked egress still "passed". | It now counts successful HTTP requests (`notification_requests_total` minus `_failed_total`), and any rise in failed requests fails it. |
+  | 2 | A failed metrics read became "0 0", which could cause a false pass. | `counters()` reads into a variable and returns an error if the scrape fails or no Discord series exists. |
+  | 3 | Test alerts shared a group with the last run (`group_by: [alertname, namespace]`): a re-run within about 5 min could time out, or pass on the previous run's "resolved" send. | Own route: `RankForgeAlertTest` goes to receiver `discord-test`, `group_by: [run]`, `group_wait: 5s`, no resolved message. The gate checks this route. |
+  | 4 | `increase(failed_count[10m]) > 0` with `for: 5m` paged critical on one failure that a retry fixed. | `last_failed_time > last_archived_time` (still failing now), for 5 min. |
+  | 5 | `APIUnavailable`'s `absent()` fired locally before Tilt's first build, and after `tilt down`. | New chart value `apiMissingAlerts` (default true); `up.sh` sets it false. |
+  | 8 | Grafana peaked at 412 of 512 Mi. | Limit raised to 768 Mi. |
+  | 9 | A failed Prometheus/Alertmanager query stopped the gate with no FAIL line. | Every query goes into a variable, with `\|\| die "cannot query …"`. |
+  | 10 | `PostgresBackupTooOld` went silent if the plugin's metric disappeared. | Added `or absent(…)`. |
+
+  Recorded on G1 (staging/prod only; the owner sees them before any fix, as with the F0.5 items):
+  - (6) the `observability` namespace has no NetworkPolicies;
+  - (7) Watchdog goes to `null`, so there's no outside heartbeat check (dead-man's switch);
+  - (11) `PostgresDown` pages per pod, even for a replica.
+
+  Proved by:
+  - `helm lint` ok; the rendered output has `absent` in APIUnavailable only when `apiMissingAlerts=true`;
+  - both charts upgraded; `amtool config routes test` shows the test alert goes to `discord-test`; 4 rules loaded; the new archiving expression is empty on the healthy database;
+  - `alert.sh local`: delivered after **11 s** (was about 35 s), successful Discord requests 9 → 10, 0 failures;
+  - Grafana's restart raised two pending warnings (`TargetDown`, `KubePodNotReady`). They cleared within about 2 min, well under their 10–15 min `for`, so nothing was sent.
+
+  Lesson: `alertmanager_notifications_total` counts attempts, not deliveries. To prove a message arrived, use `alertmanager_notification_requests_total` minus `alertmanager_notification_requests_failed_total`.
+
 ---
 
 ## Glossary

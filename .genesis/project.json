@@ -9,7 +9,7 @@
     "non_goals": [],
     "trust_boundary": "local repository",
     "created_at": "2026-11-27T14:12:16.638Z",
-    "updated_at": "2026-12-04T16:20:22.868Z"
+    "updated_at": "2026-12-05T11:07:30.071Z"
   },
   "policy": {
     "ponytail": "full",
@@ -1184,15 +1184,25 @@
           "id": "alert-local",
           "command": "bash deploy/checks/alert.sh local",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "path": ".genesis/evidence/F0.8-alert-local.json",
+            "source_hash": "18454ea163c7a8d071519a076ab88a70746ef2c20d583aa8d48a7e0d20ad8e10",
+            "hash": "58ec3b0b907fa3df801dea090d983597288ed571734dd882a8e85bc1f8a35aee",
+            "observed_at": "2026-12-05T10:58:01.402Z"
+          }
         },
         {
           "id": "clean-tree",
           "command": "bash scripts/doctor.sh --clean-tree",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "path": ".genesis/evidence/F0.8-clean-tree.json",
+            "source_hash": "18454ea163c7a8d071519a076ab88a70746ef2c20d583aa8d48a7e0d20ad8e10",
+            "hash": "236247587ab07783b5407651c3e7e6016cd8cb7d5d46c46c0e00811399f01c9e",
+            "observed_at": "2026-12-05T10:58:01.764Z"
+          }
         }
       ],
       "next_action": "Run the task pre-flight.",
@@ -1201,7 +1211,7 @@
       "failures": [],
       "limitations": [],
       "created_at": "2026-11-27T18:18:09.376Z",
-      "updated_at": "2026-11-29T13:41:47.803Z"
+      "updated_at": "2026-12-05T10:58:01.876Z"
     },
     {
       "id": "F0.9",
@@ -2281,12 +2291,16 @@
         "From F0.5 review, finding 10: staging/prod drill must also check the database disk is in asia-south1 (prod), and protect backups from the writer key: Workload Identity instead of the SA JSON key, plus a bucket retention policy or soft-delete window so a leaked key cannot wipe backups.",
         "From F0.5 review, finding 11: pin the Postgres image by digest (deploy/helm/postgres/values.yaml image) for staging/prod; let Renovate bump it.",
         "Update 2026-12-04 (F0.5 round 8): review findings 8, 11 DONE (migrate Job deadline 270s fits Helm's default 5m; Postgres image pinned by digest). Finding 9: pod-to-pod 5432 DONE (policy allow-postgres-replication, proven with 2 instances streaming); STILL G1: FQDN-restricted egress for 443/6443 (needs a CNI with DNS policies). Finding 10: 7-day soft delete codified in Terraform + checked by storage.sh DONE; STILL G1: prod disk-region check in the drill, Workload Identity instead of the SA JSON key, and a bucket retention policy for prod.",
-        "OWNER INSTRUCTION (2026-12-04): once the GCP staging/prod servers exist in G1, FIRST show the owner the open F0.5 review items and wait for the owner's approval before fixing any of them. Open items: (9) restrict Postgres egress 443/6443 to GCS + Kubernetes API by domain name (needs a CNI with DNS-aware policies, e.g. GKE Dataplane V2 FQDN policies); (10a) staging/prod restore drill also checks the database disk is in asia-south1 (prod); (10b) Workload Identity for the backups writer instead of the SA JSON key in SOPS, then delete the key; (10c) bucket retention policy on the prod backups bucket so backups cannot be deleted early."
+        "OWNER INSTRUCTION (2026-12-04): once the GCP staging/prod servers exist in G1, FIRST show the owner the open F0.5 review items and wait for the owner's approval before fixing any of them. Open items: (9) restrict Postgres egress 443/6443 to GCS + Kubernetes API by domain name (needs a CNI with DNS-aware policies, e.g. GKE Dataplane V2 FQDN policies); (10a) staging/prod restore drill also checks the database disk is in asia-south1 (prod); (10b) Workload Identity for the backups writer instead of the SA JSON key in SOPS, then delete the key; (10c) bucket retention policy on the prod backups bucket so backups cannot be deleted early.",
+        "From F0.8 review (2026-12-05), finding 6: namespace observability has no NetworkPolicies. Add default-deny ingress there: Prometheus->Alertmanager 9093, Grafana->Prometheus 9090, operator/kubelet as needed; egress to Discord on 443 only. Otherwise any pod can silence alerts or post fake ones.",
+        "From F0.8 review, finding 7: Watchdog goes to the null receiver, so a dead Prometheus/Alertmanager/cluster tells no one. In staging/prod route Watchdog to an external dead-man's-switch (e.g. healthchecks.io) that alerts when the heartbeat stops.",
+        "From F0.8 review, finding 11: PostgresDown fires per pod and says 'the API cannot read or write'. With instances > 1, alert critical only when the primary (or all instances) is down; a replica down is a warning. Also set apiMissingAlerts=true (chart default) for staging/prod.",
+        "OWNER INSTRUCTION also covers the F0.8 items above (6, 7, 11): show them to the owner with the F0.5 items and wait for approval before fixing."
       ],
       "failures": [],
       "limitations": [],
       "created_at": "2026-11-29T13:41:47.803Z",
-      "updated_at": "2026-12-04T16:19:54.930Z"
+      "updated_at": "2026-12-05T11:07:30.070Z"
     },
     {
       "id": "C-BETA",

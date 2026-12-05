@@ -1,0 +1,6 @@
+# rankforge-observability chart (F0.8): PodMonitor + RankForge alert rules.
+
+# Alert when the api Deployment doesn't exist at all (not only when it has 0 ready pods).
+# Staging/prod: true, a missing api is an outage. Local: up.sh sets false, because Tilt creates
+# the api after its first build and removes it on `tilt down`.
+apiMissingAlerts: true
