@@ -889,6 +889,26 @@ Next task: **F0.9** (CD).
   - local values render 2 Jobs (migrate `pre-*`, seed `post-*`); the default values render no seed Job;
   - `deploy.sh local` gave revision 3 at `4949c97`: migrate ran 12:08:28–12:08:44, then seed 12:08:58–12:09:04 and logged `0001 (head)`.
 
+- **Round 3: `deploy/checks/smoke.sh local [path]` (the `smoke-local` gate; CD will run it after each deploy).**
+  - Claude wrote the setup:
+    - arguments, and the path must start with `/`;
+    - the expected SHA is `git HEAD`, or `EXPECT_SHA` (for `rollback.sh`);
+    - HTTPS is verified against the cluster's local CA (no `-k`), with host and port taken from `local.env`;
+    - a `get` helper.
+  - The owner wrote (Claude supplied the code on request):
+    - Part A: retry for 60 s until `/healthz` is ok **and** `/version` contains the expected SHA. A failed request during a rollout counts as "not yet". The FAIL message shows what the site actually reported;
+    - Part B: `[path]` must answer 200, and `/` must contain "RankForge AI".
+
+  Proved by (2026-12-06):
+
+  | Run | Result |
+  |---|---|
+  | cluster on `4949c97`, HEAD `dee2a20` | FAIL `runs '…4949c97…', expected sha dee2a20…`, with health ok: a healthy but wrong version is caught |
+  | `deploy.sh local` | revision 4 at `dee2a20` |
+  | `smoke.sh local` | ok |
+  | `smoke.sh local /healthz` | ok |
+  | `smoke.sh local /nope` | FAIL `/nope answered 404` |
+
 ---
 
 ## Glossary
