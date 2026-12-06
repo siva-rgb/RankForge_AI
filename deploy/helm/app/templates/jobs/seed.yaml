@@ -1,0 +1,45 @@
+{{- /*
+  Seed data (F0.9): a generic Job in the API image; each environment sets jobs.seed.command
+  (values-<env>.yaml). Runs after every install/upgrade, once the migrate hook has brought the
+  schema up to date. A seed command must be safe to run again (insert-if-missing, never duplicate).
+  Empty command = no Job. Needs the database, like migrate (Secret "db", DATABASE_URL).
+*/}}
+{{- if and .Values.components.postgres.enabled .Values.jobs.seed.command }}
+{{- $c := .Values.api }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: seed
+  labels: {{- include "rf.labels" . | nindent 4 }}
+    app.kubernetes.io/name: seed
+  annotations:
+    helm.sh/hook: post-install,post-upgrade      # after the app is deployed (and migrated by the pre-* hook)
+    helm.sh/hook-delete-policy: before-hook-creation  # keeps the last run's logs until the next run
+spec:
+  backoffLimit: 1              # 2 tries in all
+  activeDeadlineSeconds: 270   # fail before Helm's 5-minute wait, as migrate does
+  template:
+    metadata:
+      labels: {{- include "rf.labels" . | nindent 8 }}
+        app.kubernetes.io/name: seed
+    spec:
+      restartPolicy: Never
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- include "rf.podSecurity" . | nindent 6 }}
+        runAsUser: 10001
+      containers:
+        - name: seed
+          image: {{ include "rf.image" (dict "image" $c.image "root" .) }}
+          imagePullPolicy: {{ $c.image.pullPolicy }}
+          {{- include "rf.containerSecurity" . | nindent 10 }}
+          command: {{ toJson .Values.jobs.seed.command }}  # set per environment
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: { name: db, key: DATABASE_URL }
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 256Mi }
+{{- end }}

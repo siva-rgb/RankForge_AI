@@ -19,6 +19,14 @@ web:
 
 imagePullSecrets: []
 
+# One-off Jobs (templates/jobs/). migrate always runs when a database exists (components.postgres).
+# seed runs after every install/upgrade, in the API image, with DATABASE_URL; each environment sets
+# its own command (local: a read-only connectivity check until slice S1 brings real seed data;
+# staging: synthetic data only; prod: reference data only, never test users). Empty = no seed Job.
+jobs:
+  seed:
+    command: []
+
 ingress:
   enabled: true
   className: traefik

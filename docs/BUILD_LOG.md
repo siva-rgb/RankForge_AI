@@ -872,6 +872,23 @@ Next task: **F0.9** (CD).
 
   Note: Claude ran `docker logout ghcr.io` while checking that the images are public. Nothing in the project needs that login.
 
+- **Round 2: `templates/jobs/` (migrate + generic seed).**
+  - `migrate.yaml` moved into `templates/jobs/` with `git mv`, so its history is kept.
+  - New `jobs/seed.yaml`:
+    - same shape as migrate (API image, `DATABASE_URL` from Secret `db`, same security contexts, 270 s deadline);
+    - hook `post-install,post-upgrade`, so the order is always migrate → app → seed;
+    - `command` comes from `jobs.seed.command` in each environment's values (`toJson`). An empty list (the production default) means no Job.
+  - Claude wrote the values:
+    - `values.yaml` documents what each environment may seed: staging synthetic only, prod reference data only;
+    - local runs `alembic current`, a read-only check that the Job reaches the migrated database, until slice S1 brings real seed data;
+    - the Tiltfile runs `seed` after `migrate`.
+  - The owner moved the file and wrote `seed.yaml` (Claude supplied the file on request).
+
+  Proved by (2026-12-06):
+  - `helm lint` ok;
+  - local values render 2 Jobs (migrate `pre-*`, seed `post-*`); the default values render no seed Job;
+  - `deploy.sh local` gave revision 3 at `4949c97`: migrate ran 12:08:28–12:08:44, then seed 12:08:58–12:09:04 and logged `0001 (head)`.
+
 ---
 
 ## Glossary

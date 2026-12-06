@@ -11,3 +11,8 @@ ingress:
   host: rankforge.localhost
 components:
   postgres: { enabled: true }  # deploy/helm/postgres runs in the data namespace (up.sh)
+jobs:
+  seed:
+    # No seed data exists yet (slice S1). Until then: prove the Job reaches the migrated database,
+    # read only: prints the current Alembic revision, fails if it can't connect.
+    command: ["alembic", "-c", "apps/api/alembic.ini", "current"]
