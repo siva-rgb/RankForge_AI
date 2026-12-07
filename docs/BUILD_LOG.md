@@ -909,6 +909,20 @@ Next task: **F0.9** (CD).
   | `smoke.sh local /healthz` | ok |
   | `smoke.sh local /nope` | FAIL `/nope answered 404` |
 
+- **Round 4: `deploy/checks/rollback.sh local` (the `rollback-local` gate).**
+  - Claude wrote the setup:
+    - helpers that reuse `deploy.sh` and `smoke.sh` (with `EXPECT_SHA`);
+    - GOOD = HEAD and BAD = HEAD~1, both CI-built;
+    - an EXIT trap that redeploys GOOD if the test stops partway, so the cluster is never left on the old version.
+  - The owner wrote (Claude supplied the code on request):
+    - Part A: deploy GOOD, smoke it, and save its revision; then deploy BAD and smoke that it really is live, otherwise the rollback would prove nothing;
+    - Part B: `helm rollback` to the saved revision with `--wait`, timed; smoke GOOD from outside over HTTPS; then check that Helm's newest revision says `Rollback to <rev>`, a new revision rather than rewritten history.
+  - Design note, in the script header: `helm rollback` does not run the migrate hook (`pre-install/pre-upgrade` only), so the old app runs against the newest schema. Every migration must keep the previous version working (expand/contract).
+
+  Proved by (2026-12-07):
+  - Helm history: 5 `Upgrade complete` (GOOD `8a16416`), 6 `Upgrade complete` (BAD `dee2a20`, 65 s later), 7 `Rollback to 5`, 23 s after BAD;
+  - afterwards, `smoke.sh local` shows `/version` is `8a16416` = HEAD.
+
 ---
 
 ## Glossary
