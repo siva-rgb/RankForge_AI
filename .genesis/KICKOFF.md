@@ -14,7 +14,7 @@ Load the official Ponytail skill at `full`. Verify repository state and baseline
 - owner: unassigned
 - blocker: none
 - next action: Run the task pre-flight. Long-running: run all of this task's gates in one call from Git Bash with 'genesis gate . <task> --timeout 1800000'.
-- source hash: 9c3026322d9b83460d2af2c13884d9f7b216036bb7e96af42002e7950a4a20e2
+- source hash: ee6e28ea7a4c5c312d1e49a129594c64b28f47f1c04c30f9d04284a8ac53fbf2
 - phase instruction: Implement only the active task and prove it against current sources.
 - specification: SPEC.md / approved
 - requirements: AC-1, AC-10, AC-11, AC-12, AC-13, AC-14, AC-15, AC-16, AC-17, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-8, AC-9, FR-1, FR-10, FR-11, FR-12, FR-13, FR-14, FR-15, FR-16, FR-17, FR-18, FR-19, FR-2, FR-20, FR-21, FR-22, FR-23, FR-24, FR-25, FR-26, FR-27, FR-28, FR-29, FR-3, FR-30, FR-31, FR-32, FR-33, FR-4, FR-5, FR-6, FR-7, FR-8, FR-9, NFR-1, NFR-10, NFR-11, NFR-2, NFR-3, NFR-4, NFR-5, NFR-6, NFR-7, NFR-8, NFR-9
@@ -36,7 +36,7 @@ Load the official Ponytail skill at `full`. Verify repository state and baseline
 
 ## Active evidence and failures
 
-- gates: smoke-local:pending, rollback-local:pending, clean-tree:pending, independent-review:pending
+- gates: smoke-local:stale (.genesis/evidence/F0.9-smoke-local.json), rollback-local:stale (.genesis/evidence/F0.9-rollback-local.json), clean-tree:stale (.genesis/evidence/F0.9-clean-tree.json), independent-review:pending
 - failures: none recorded
 - limitations: none recorded
 - notes: none recorded

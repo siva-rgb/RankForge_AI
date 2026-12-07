@@ -9,7 +9,7 @@
     "non_goals": [],
     "trust_boundary": "local repository",
     "created_at": "2026-11-27T14:12:16.638Z",
-    "updated_at": "2026-12-07T14:02:26.726Z"
+    "updated_at": "2026-12-07T16:53:16.523Z"
   },
   "policy": {
     "ponytail": "full",
@@ -1243,22 +1243,37 @@
           "id": "smoke-local",
           "command": "bash deploy/checks/smoke.sh local",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "path": ".genesis/evidence/F0.9-smoke-local.json",
+            "source_hash": "d8d5a1ebe6aa46917d1c5e54cbe12fcb90645e11d8e69ad11cc891f4ff766d8b",
+            "hash": "e285d60e3e3e80735d8d9f42471071524892b4794ca55b97b3e70b9c902b466e",
+            "observed_at": "2026-12-07T16:39:55.847Z"
+          }
         },
         {
           "id": "rollback-local",
           "command": "bash deploy/checks/rollback.sh local",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "path": ".genesis/evidence/F0.9-rollback-local.json",
+            "source_hash": "d8d5a1ebe6aa46917d1c5e54cbe12fcb90645e11d8e69ad11cc891f4ff766d8b",
+            "hash": "1dc44bbd03a1414db1bc51be3d98c6570ba12d1cfed6992f3c96d550fc96475c",
+            "observed_at": "2026-12-07T16:42:03.882Z"
+          }
         },
         {
           "id": "clean-tree",
           "command": "bash scripts/doctor.sh --clean-tree",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "path": ".genesis/evidence/F0.9-clean-tree.json",
+            "source_hash": "d8d5a1ebe6aa46917d1c5e54cbe12fcb90645e11d8e69ad11cc891f4ff766d8b",
+            "hash": "8cc05078ef276979e5447df0647edd0cb0eba60f9feae9e4bbb57d376cd81c4b",
+            "observed_at": "2026-12-07T16:42:04.366Z"
+          }
         },
         {
           "id": "independent-review",
@@ -1274,7 +1289,7 @@
       "failures": [],
       "limitations": [],
       "created_at": "2026-11-27T18:18:09.591Z",
-      "updated_at": "2026-11-29T13:41:47.803Z"
+      "updated_at": "2026-12-07T16:42:04.503Z"
     },
     {
       "id": "C-SME-PHY",
@@ -2298,12 +2313,13 @@
         "From F0.8 review, finding 7: Watchdog goes to the null receiver, so a dead Prometheus/Alertmanager/cluster tells no one. In staging/prod route Watchdog to an external dead-man's-switch (e.g. healthchecks.io) that alerts when the heartbeat stops.",
         "From F0.8 review, finding 11: PostgresDown fires per pod and says 'the API cannot read or write'. With instances > 1, alert critical only when the primary (or all instances) is down; a replica down is a warning. Also set apiMissingAlerts=true (chart default) for staging/prod.",
         "OWNER INSTRUCTION also covers the F0.8 items above (6, 7, 11): show them to the owner with the F0.5 items and wait for approval before fixing.",
-        "From F0.9 (2026-12-07): .github/workflows/cd.yml is written but off (repo variable CD_ENABLED). Before setting CD_ENABLED=true: deploy/deploy.sh, deploy/checks/smoke.sh and rollback.sh must accept staging|prod: deploy/env/staging.env + prod.env; connect with deploy/lib/remote.sh remote_connect (IAP tunnel, KUBECONFIG); smoke against https://<HOST> with the real Let's Encrypt certificate (no local CA); values-staging.yaml/values-prod.yaml (prod: jobs.seed reference data only, apiMissingAlerts=true). Create GitHub environments staging and production (production: required reviewer). Then run smoke-staging/prod and rollback on staging."
+        "From F0.9 (2026-12-07): .github/workflows/cd.yml is written but off (repo variable CD_ENABLED). Before setting CD_ENABLED=true: deploy/deploy.sh, deploy/checks/smoke.sh and rollback.sh must accept staging|prod: deploy/env/staging.env + prod.env; connect with deploy/lib/remote.sh remote_connect (IAP tunnel, KUBECONFIG); smoke against https://<HOST> with the real Let's Encrypt certificate (no local CA); values-staging.yaml/values-prod.yaml (prod: jobs.seed reference data only, apiMissingAlerts=true). Create GitHub environments staging and production (production: required reviewer). Then run smoke-staging/prod and rollback on staging.",
+        "From F0.9 review (2026-12-07), local-only pieces to replace before CD_ENABLED=true: smoke.sh uses --resolve host:port:127.0.0.1 and the CA from edge/local-ca (staging/prod: public DNS + system CA, or values from the env file); smoke.sh parses port with ${BASE_URL##*:}, which breaks on a BASE_URL without an explicit port; deploy.sh checks images with unauthenticated 'docker manifest inspect' (works only while GHCR packages stay public); cd.yml runs setup-terraform to read state but nothing grants the state bucket yet. Also consider: a required reviewer or branch rule on the staging environment, and pinning actions by commit SHA in cd.yml (it holds id-token: write)."
       ],
       "failures": [],
       "limitations": [],
       "created_at": "2026-11-29T13:41:47.803Z",
-      "updated_at": "2026-12-07T14:02:26.716Z"
+      "updated_at": "2026-12-07T16:53:16.515Z"
     },
     {
       "id": "C-BETA",

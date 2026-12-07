@@ -7,6 +7,9 @@ name: cd
 #   - GCP access through Workload Identity (no keys): repo variables GCP_WIF_PROVIDER,
 #     GCP_SERVICE_ACCOUNT, GCP_PROJECT_ID, as in terraform.yml.
 #   - Production waits for a manual approval in the GitHub environment "production".
+#   - Only pushes to main of THIS repo deploy: workflow_run's branches filter matches only the branch
+#     name, so a fork PR from a branch called "main" would otherwise run its own code here (review F0.9 #1).
+#   - Only the newest commit on main deploys: ci runs can finish out of order (job "newest").
 #   - Rollback: deploy.sh restores the previous release by itself if the upgrade fails; after a bad
 #     release that deployed fine, run: helm -n app rollback rankforge <revision>  (see rollback.sh).
 on:
@@ -18,19 +21,41 @@ on:
 permissions:
   contents: read
 
-# One deploy at a time; a newer commit waits instead of cancelling a deploy half-way.
-concurrency:
-  group: cd
-  cancel-in-progress: false
-
 env:
   SHA: ${{ github.event.workflow_run.head_sha }}   # the commit ci tested and built images for
 
 jobs:
-  staging:
-    if: vars.CD_ENABLED == 'true' && github.event.workflow_run.conclusion == 'success'
+  # Skip a commit that main has already moved past: its successor's own cd run deploys the newer one.
+  newest:
+    if: >-
+      vars.CD_ENABLED == 'true' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      ok: ${{ steps.tip.outputs.ok }}
+    steps:
+      - id: tip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tip="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
+          if [ "$tip" = "$SHA" ]; then echo ok=true >> "$GITHUB_OUTPUT"
+          else echo "::notice::skipping ${SHA:0:7}: main is at ${tip:0:7}, whose own cd run deploys it"; echo ok=false >> "$GITHUB_OUTPUT"; fi
+
+  staging:
+    needs: newest
+    if: needs.newest.outputs.ok == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     environment: staging
+    # One deploy per environment at a time; a newer commit waits instead of cancelling a deploy half-way.
+    concurrency:
+      group: cd-staging
+      cancel-in-progress: false
     permissions:
       contents: read
       id-token: write          # Workload Identity: GitHub's OIDC token, exchanged for GCP access
@@ -38,6 +63,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.SHA }}  # deploy scripts and chart from the same commit as the images
+          persist-credentials: false
       - uses: google-github-actions/auth@v2
         with:
           workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
@@ -72,9 +98,12 @@ jobs:
   # -----------------------------------------------------------------------------------------
   production:
     needs: staging             # only after staging deployed and passed its smoke check
-    if: vars.CD_ENABLED == 'true' && github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     environment: production    # GitHub waits for a reviewer's approval before this job starts
+    concurrency:               # separate from staging: a pending approval never blocks staging
+      group: cd-production
+      cancel-in-progress: false
     permissions:
       contents: read
       id-token: write
@@ -82,6 +111,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.SHA }}
+          persist-credentials: false
+      # Approval can come days later: refuse if main has moved on since (approve the newer run instead).
+      - name: still newest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tip="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
+          [ "$tip" = "$SHA" ] || { echo "::error::main is at ${tip:0:7} now; ${SHA:0:7} is stale, approve the newer cd run"; exit 1; }
       - uses: google-github-actions/auth@v2
         with:
           workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}

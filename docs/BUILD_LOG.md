@@ -943,6 +943,42 @@ Next task: **F0.9** (CD).
 
   The workflow can't run before G1: the switch is off, and `workflow_run` fires only on `main`.
 
+- **Gate run 1 (2026-12-07) at `a2ac42d`.**
+  - `smoke-local` and `rollback-local` passed.
+  - `clean-tree` failed on `.github/modernize/`. A VS Code extension ("GitHub Copilot modernization", `vscjava.migrate-java-to-azure`) wrote its agent hooks and telemetry scripts into the repo and kept recreating them.
+  - The owner chose to uninstall the extension; Claude ran the uninstall and stopped its leftover processes, and the owner reloaded VS Code and deleted the folder.
+  - The gates were rerun at `a2ac42d`, and all three passed (rollback in 9 s, revision 17 `Rollback to 15`).
+
+- **Independent review (2026-12-07).** A separate agent was given the code only. The owner approved "fix all now", so Claude made the fixes:
+
+  | # | Finding | Fix |
+  |---|---|---|
+  | 1 | HIGH: `workflow_run`'s `branches: [main]` matches only the branch name, so a fork PR from a branch called `main` could start CD and run its own code with GCP access. | New job `newest`, whose `if:` also requires `event == 'push'`, `head_branch == 'main'` and that the head repository is this repo. |
+  | 2 | CI runs can finish out of order, so CD could deploy an older commit after a newer one. | `newest` deploys only the current tip of `main`, or else skips with a notice. Production re-checks this after approval and fails if the commit is stale. |
+  | 3 | `rollback.sh`'s BAD = HEAD~1 breaks once HEAD adds a migration: the older image's migrate hook can't handle a newer schema. | BAD is the newest earlier commit (up to 10 back) with the same `apps/api/migrations` and with CI-built images. `deploy.sh`'s header documents: go back with `helm rollback`, not by deploying an old SHA. |
+  | 4 | `deploy.sh` used the working tree's chart with another commit's images. | The chart and values now come from `<sha>` itself (`git archive`), so uncommitted edits never reach a cluster. |
+  | 5 | HEAD~1 may have no images (several commits in one push). | Covered by the BAD selection in 3. |
+  | 6 | Workflow-level concurrency meant a waiting production approval blocked staging. | Job-level groups `cd-staging` and `cd-production`. |
+  | 7 | With an unreachable cluster the Tilt guard passed, and the failure message claimed "previous release restored". | An explicit cluster check first. The message now reads "Helm undoes a failed upgrade, check `helm history`". |
+  | 8 | A failed revision lookup exited with no message. | `deploy.sh` now dies with a message; `rollback.sh`'s `rev()` validates the number. |
+  | 9 | `smoke.sh` matched loosely: `EXPECT_SHA=a2` matched anything, and any `"ok"` counted. | It requires a 40-character `EXPECT_SHA` and matches `"sha":"<sha>"` and `"status":"ok"` exactly. |
+  | 10 | An empty CA file was reported after 60 s as "runs nothing". | `[ -s "$ca" ]` check. |
+  | 11 | The 60 s retry can take about 83 s. | No change (harmless). |
+  | nits | `persist-credentials`, timeouts; a seed failure rolls back the release; the local seed (`alembic current`) only proves the connection to the database. | `persist-credentials: false` and `timeout-minutes` in `cd.yml`. `values.yaml` now says that a failing seed fails the release and that `alembic current` exits 0 on an unmigrated database (the Round 2 wording "reaches the migrated database" overstated it). `rollback.sh`'s restore trap now smoke-checks GOOD. |
+  | G1 | Local-only pieces: `--resolve 127.0.0.1` and the local CA, `BASE_URL` with no port, unauthenticated GHCR checks, Terraform state access; consider staging reviewers and SHA-pinned actions. | Added as a G1 note. |
+
+  Found while testing the fixes:
+  - `kubectl get --raw /readyz` returns NotFound on this cluster, so the cluster check reads namespace `default` instead;
+  - a one-off GHCR failure showed up as "image not found", so the image check now tries 3 times.
+
+  Proved by (2026-12-07, before the commit):
+  - `EXPECT_SHA=a2` gives FAIL `must be a full 40-character commit id`;
+  - an unknown SHA gives FAIL `not in this clone`;
+  - `deploy.sh local` (chart from `git archive`) reached revision 18;
+  - `rollback.sh local` chose BAD `e044929` (same migrations, images present): 19 GOOD, 20 BAD, 21 `Rollback to 19`, in 12 s;
+  - `cd.yml` parses as `newest` → `staging` → `production`, with no workflow-level concurrency;
+  - `helm lint` ok.
+
 ---
 
 ## Glossary

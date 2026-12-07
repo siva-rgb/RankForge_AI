@@ -23,6 +23,10 @@ imagePullSecrets: []
 # seed runs after every install/upgrade, in the API image, with DATABASE_URL; each environment sets
 # its own command (local: a read-only connectivity check until slice S1 brings real seed data;
 # staging: synthetic data only; prod: reference data only, never test users). Empty = no seed Job.
+# A failing seed fails the release: deploy.sh's --rollback-on-failure puts the previous app back
+# while the schema stays migrated, so a broken seed undoes an otherwise good release. Keep seeds
+# small and safe to run again. (local's 'alembic current' only proves the Job reaches the database;
+# it exits 0 on an unmigrated one too.)
 jobs:
   seed:
     command: []
