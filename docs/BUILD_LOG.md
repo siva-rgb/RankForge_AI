@@ -923,6 +923,26 @@ Next task: **F0.9** (CD).
   - Helm history: 5 `Upgrade complete` (GOOD `8a16416`), 6 `Upgrade complete` (BAD `dee2a20`, 65 s later), 7 `Rollback to 5`, 23 s after BAD;
   - afterwards, `smoke.sh local` shows `/version` is `8a16416` = HEAD.
 
+- **Round 5: `.github/workflows/cd.yml` (CD pipeline, switched off until G1).**
+  - Claude wrote the frame:
+    - a `workflow_run` trigger: CD starts only after the `ci` workflow passes on `main`;
+    - `SHA` = the commit CI tested, and the checkout uses that commit, so the chart, the scripts and the images all match;
+    - `concurrency: cd` without cancelling, so deploys queue and are never killed partway;
+    - the switch `vars.CD_ENABLED == 'true'`;
+    - GCP access through Workload Identity (`id-token: write`, no keys);
+    - tool setup (gcloud, helm, kubectl, terraform);
+    - a G1 note listing what must be done before switching CD on.
+  - The owner wrote (Claude supplied the code on request):
+    - Part A: the staging steps `deploy.sh staging "$SHA"` and `smoke.sh staging`, with `EXPECT_SHA` set to the commit CI tested;
+    - Part B: a `production` job with `needs: staging` and `environment: production` (a manual approval in GitHub), running `deploy.sh prod` and `smoke.sh prod`.
+
+  Proved by (2026-12-07): the YAML parse gives 2 jobs:
+  - `staging` (no needs) and `production` (`needs: staging`), with the same `if`;
+  - each job's step list ends with `deploy` and `smoke`, with arguments matching its environment;
+  - `EXPECT_SHA` is set on both smoke steps.
+
+  The workflow can't run before G1: the switch is off, and `workflow_run` fires only on `main`.
+
 ---
 
 ## Glossary

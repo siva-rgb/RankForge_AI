@@ -1,0 +1,100 @@
+name: cd
+
+# Continuous delivery (F0.9): after the ci workflow passes on main, deploy that exact commit
+# (its images were pushed by ci's push-images job) to staging, smoke-check it, then to production.
+#   - Switched off until G1: repo variable CD_ENABLED must be 'true'. G1 sets it once
+#     deploy/deploy.sh and deploy/checks/smoke.sh accept staging|prod (they are local-only now).
+#   - GCP access through Workload Identity (no keys): repo variables GCP_WIF_PROVIDER,
+#     GCP_SERVICE_ACCOUNT, GCP_PROJECT_ID, as in terraform.yml.
+#   - Production waits for a manual approval in the GitHub environment "production".
+#   - Rollback: deploy.sh restores the previous release by itself if the upgrade fails; after a bad
+#     release that deployed fine, run: helm -n app rollback rankforge <revision>  (see rollback.sh).
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+# One deploy at a time; a newer commit waits instead of cancelling a deploy half-way.
+concurrency:
+  group: cd
+  cancel-in-progress: false
+
+env:
+  SHA: ${{ github.event.workflow_run.head_sha }}   # the commit ci tested and built images for
+
+jobs:
+  staging:
+    if: vars.CD_ENABLED == 'true' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment: staging
+    permissions:
+      contents: read
+      id-token: write          # Workload Identity: GitHub's OIDC token, exchanged for GCP access
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}  # deploy scripts and chart from the same commit as the images
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+      - uses: azure/setup-helm@v4
+      - uses: azure/setup-kubectl@v4
+      - uses: hashicorp/setup-terraform@v3   # remote_connect reads the VM from Terraform state
+
+      # ---- YOUR PART A ---------------------------------------------------------------------
+      # Two steps, each with a name: and a run: line, using bash:
+      #   1. name: deploy           run: bash deploy/deploy.sh staging "$SHA"
+      #   2. name: smoke            run: bash deploy/checks/smoke.sh staging
+      #      smoke must compare /version with $SHA, not with HEAD: give it the env variable
+      #      EXPECT_SHA (step-level  env:  block, value ${{ env.SHA }}).
+      # ---------------------------------------------------------------------------------------
+      - name: deploy
+        run: bash deploy/deploy.sh staging "$SHA"
+      - name: smoke
+        run: bash deploy/checks/smoke.sh staging
+        env:
+          EXPECT_SHA: ${{ env.SHA }}   # check for the commit CI tested, not HEAD
+
+  # ---- YOUR PART B -------------------------------------------------------------------------
+  # A job "production", the same as staging except:
+  #   - needs: staging                      (only after staging deployed and smoke-checked)
+  #   - environment: production             (GitHub asks a reviewer to approve before it starts)
+  #   - deploy.sh prod / smoke.sh prod
+  # Keep its "if:" the same as staging's.
+  # -----------------------------------------------------------------------------------------
+  production:
+    needs: staging             # only after staging deployed and passed its smoke check
+    if: vars.CD_ENABLED == 'true' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment: production    # GitHub waits for a reviewer's approval before this job starts
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+      - uses: azure/setup-helm@v4
+      - uses: azure/setup-kubectl@v4
+      - uses: hashicorp/setup-terraform@v3
+      - name: deploy
+        run: bash deploy/deploy.sh prod "$SHA"
+      - name: smoke
+        run: bash deploy/checks/smoke.sh prod
+        env:
+          EXPECT_SHA: ${{ env.SHA }}   # check for the commit CI tested, not HEAD
