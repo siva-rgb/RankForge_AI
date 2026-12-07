@@ -979,6 +979,21 @@ Next task: **F0.9** (CD).
   - `cd.yml` parses as `newest` → `staging` → `production`, with no workflow-level concurrency;
   - `helm lint` ok.
 
+- **Gate run 2 (2026-12-07) at `d1facb0`, the review fixes, deployed first as revision 23.** All three gates passed:
+  - `smoke-local`: exact `"sha"` match for `d1facb0`;
+  - `rollback-local`: GOOD `d1facb0` (revision 24), then BAD `a2ac42d` (revision 25, chosen by the new same-migrations rule), then rolled back in 3 s (revision 26, `Rollback to 24`);
+  - `clean-tree`: ok.
+- **Sign-off:** the owner approved the `independent-review` gate (`control approve`, `--human siva-rgb`).
+
+**F0.9 completed (2026-12-07).**
+- `deploy.sh` deploys CI-built images of an exact commit, with that commit's chart, and Helm undoes a failed upgrade.
+- Migrate runs before the app and seed after it.
+- `smoke.sh` proves the live commit over HTTPS.
+- `rollback.sh` proves that one `helm rollback` restores the good release, in seconds.
+- `cd.yml` will deploy staging and then, after approval, production. It is switched off until G1, which holds the list of what must be done first.
+
+Next code task: **F1.1** (Exam Pack schema and loader). C-SME-PHY, owner paperwork, runs in parallel.
+
 ---
 
 ## Glossary

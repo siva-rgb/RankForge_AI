@@ -98,15 +98,15 @@
 
 ### F0.9 — CD via helm upgrade from CI, written with deploy jobs switched on in G1 (as terraform.yml); hello-world API + web deployed to the local cluster from CI-built images; a migrate job and a generic seed job (templates in deploy/helm/app/templates/jobs/, command set per environment); deploy/checks/smoke.sh <env> [path] asserts the deployed /version SHA equals git HEAD; rollback tested locally (S0 exit, local)
 
-- state/risk: active / medium
+- state/risk: done / medium
 - requirements: NFR-10, NFR-3
 - scope: .github/workflows/cd.yml, deploy/env/, deploy/checks/smoke.sh, deploy/checks/rollback.sh, deploy/helm/app/templates/jobs/
-- gates: smoke-local: bash deploy/checks/smoke.sh local, rollback-local: bash deploy/checks/rollback.sh local, clean-tree: bash scripts/doctor.sh --clean-tree, independent-review: pending
+- gates: smoke-local: bash deploy/checks/smoke.sh local, rollback-local: bash deploy/checks/rollback.sh local, clean-tree: bash scripts/doctor.sh --clean-tree, independent-review: pass
 - next: Run the task pre-flight. Long-running: run all of this task's gates in one call from Git Bash with 'genesis gate . <task> --timeout 1800000'.
 
 ### C-SME-PHY — Owner: Physics SME engaged (D-8): syllabus check, misconception seed, golden/bad sets, review hours agreed
 
-- state/risk: queued / low
+- state/risk: active / low
 - requirements: FR-14
 - scope: docs/evidence/c-sme-phy.md
 - gates: evidence: bash scripts/check-evidence.sh docs/evidence/c-sme-phy.md, owner-signoff: pending

@@ -1,0 +1,22 @@
+{
+  "task": "F0.9",
+  "gate": "smoke-local",
+  "command": "bash deploy/checks/smoke.sh local",
+  "started_at": "2026-12-07T16:58:36.388Z",
+  "observed_at": "2026-12-07T16:58:37.604Z",
+  "exit_code": 0,
+  "signal": null,
+  "stdout": "ok   healthy; /version is d1facb0\nok   / answers 200\nsmoke.sh: ok (local runs d1facb0 and serves /)\n",
+  "stderr": "",
+  "revision": {
+    "commit": "d1facb01b47aa1d4725f8d5acce88532665b8f05",
+    "dirty": true
+  },
+  "source_hash": "06216316af29f3baf86e78cd3c42e334e866b55ccb095280344edc7ff884ceb9",
+  "environment": {
+    "node": "v26.13.1",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "hash": "abf793bcfe4cb4038148a8af3a69a058a991eb49c2ed87f64fc1ab38bb6516ba"
+}

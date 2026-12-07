@@ -10,11 +10,11 @@ Load the official Ponytail skill at `full`. Verify repository state and baseline
 - mode/profile: init / prototype
 - workflow: new-product / build
 - phase/status: build / active
-- active task: F0.9 — CD via helm upgrade from CI, written with deploy jobs switched on in G1 (as terraform.yml); hello-world API + web deployed to the local cluster from CI-built images; a migrate job and a generic seed job (templates in deploy/helm/app/templates/jobs/, command set per environment); deploy/checks/smoke.sh <env> [path] asserts the deployed /version SHA equals git HEAD; rollback tested locally (S0 exit, local)
+- active task: C-SME-PHY — Owner: Physics SME engaged (D-8): syllabus check, misconception seed, golden/bad sets, review hours agreed
 - owner: unassigned
 - blocker: none
-- next action: Run the task pre-flight. Long-running: run all of this task's gates in one call from Git Bash with 'genesis gate . <task> --timeout 1800000'.
-- source hash: ee6e28ea7a4c5c312d1e49a129594c64b28f47f1c04c30f9d04284a8ac53fbf2
+- next action: Owner work. Write docs/evidence/c-sme-phy.md with headings Decision / Date / Evidence location (a pointer to a private store: no contacts, KYC, GSTIN, bank or legal text), then approve owner-signoff. Runs out of band: complete it whenever done with 'genesis task complete . --id <task>'; do not wait for activation.
+- source hash: 06216316af29f3baf86e78cd3c42e334e866b55ccb095280344edc7ff884ceb9
 - phase instruction: Implement only the active task and prove it against current sources.
 - specification: SPEC.md / approved
 - requirements: AC-1, AC-10, AC-11, AC-12, AC-13, AC-14, AC-15, AC-16, AC-17, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-8, AC-9, FR-1, FR-10, FR-11, FR-12, FR-13, FR-14, FR-15, FR-16, FR-17, FR-18, FR-19, FR-2, FR-20, FR-21, FR-22, FR-23, FR-24, FR-25, FR-26, FR-27, FR-28, FR-29, FR-3, FR-30, FR-31, FR-32, FR-33, FR-4, FR-5, FR-6, FR-7, FR-8, FR-9, NFR-1, NFR-10, NFR-11, NFR-2, NFR-3, NFR-4, NFR-5, NFR-6, NFR-7, NFR-8, NFR-9
@@ -33,10 +33,11 @@ Load the official Ponytail skill at `full`. Verify repository state and baseline
 - F0.6: Object storage as code: Terraform module deploy/terraform/modules/storage (buckets assets (CDN), corpus-restricted (access-logged), backups (off-cluster), plus their logs bucket; all private, versioned where needed, in the region given) and the dev root deploy/terraform/envs/dev (asia-south1), validated. Nothing is applied now (DEC-BUCKETS-LATER): the dev backups bucket is created in F0.5, the other dev buckets in F0.6b before ingestion, staging/prod buckets in G1 · proof: .genesis/evidence/F0.6-tf-validate-dev.json, .genesis/evidence/F0.6-tf-fmt.json, .genesis/evidence/F0.6-clean-tree.json, independent-review:pass
 - F0.5: PostgreSQL 16 + pgvector (CloudNativePG or managed) with credentials from the secrets baseline; WAL archiving to the off-cluster backups bucket; Alembic setup run from CD; restore drills within RPO 5 min / RTO 4 h, including restoring the latest prod backup into a scratch namespace; database and backups in an India region (checked by the drill). Now: CloudNativePG on the local cluster, WAL archive to the dev backups bucket (GCS, India), local restore drill; staging/prod drills in G1; creates only the dev backups bucket from the F0.6 module, with a service-account credential for it from the secrets baseline (DEC-BUCKETS-LATER), checked to be private and in India by deploy/checks/storage.sh dev backups · proof: .genesis/evidence/F0.5-storage-dev-backups.json, .genesis/evidence/F0.5-restore-local.json, .genesis/evidence/F0.5-clean-tree.json, independent-review:pass
 - F0.8: Prometheus, Grafana, Alertmanager; alert routing to the team with its webhook secret from the secrets baseline · proof: .genesis/evidence/F0.8-alert-local.json, .genesis/evidence/F0.8-clean-tree.json
+- F0.9: CD via helm upgrade from CI, written with deploy jobs switched on in G1 (as terraform.yml); hello-world API + web deployed to the local cluster from CI-built images; a migrate job and a generic seed job (templates in deploy/helm/app/templates/jobs/, command set per environment); deploy/checks/smoke.sh <env> [path] asserts the deployed /version SHA equals git HEAD; rollback tested locally (S0 exit, local) · proof: .genesis/evidence/F0.9-smoke-local.json, .genesis/evidence/F0.9-rollback-local.json, .genesis/evidence/F0.9-clean-tree.json, independent-review:pass
 
 ## Active evidence and failures
 
-- gates: smoke-local:stale (.genesis/evidence/F0.9-smoke-local.json), rollback-local:stale (.genesis/evidence/F0.9-rollback-local.json), clean-tree:stale (.genesis/evidence/F0.9-clean-tree.json), independent-review:pending
+- gates: evidence:pending, owner-signoff:pending
 - failures: none recorded
 - limitations: none recorded
 - notes: none recorded

@@ -1,0 +1,22 @@
+{
+  "task": "F0.9",
+  "gate": "rollback-local",
+  "command": "bash deploy/checks/rollback.sh local",
+  "started_at": "2026-12-07T16:58:37.745Z",
+  "observed_at": "2026-12-07T17:01:16.808Z",
+  "exit_code": 0,
+  "signal": null,
+  "stdout": "ok   GOOD d1facb0 live (revision 24)\nok   BAD a2ac42d live (revision 25): the pretend bad release\nok   rolled back to d1facb0 in 3s (revision 26, 'Rollback to 24')\nrollback.sh: ok (bad release a2ac42d rolled back; d1facb0 serving)\n",
+  "stderr": "",
+  "revision": {
+    "commit": "d1facb01b47aa1d4725f8d5acce88532665b8f05",
+    "dirty": true
+  },
+  "source_hash": "06216316af29f3baf86e78cd3c42e334e866b55ccb095280344edc7ff884ceb9",
+  "environment": {
+    "node": "v26.13.1",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "hash": "286240995e5ca6ce71dcdf393c92a3c5d4ac724e3389925b3c3c8f2fb475effc"
+}
