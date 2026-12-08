@@ -994,6 +994,45 @@ Next task: **F0.9** (CD).
 
 Next code task: **F1.1** (Exam Pack schema and loader). C-SME-PHY, owner paperwork, runs in parallel.
 
+### F1.1: Exam Pack schema and loader (started 2026-12-07)
+
+**Design:**
+- **An Exam Pack (`exam_packs/<exam>/pack.yaml`, TDD §4.1) is one exam's whole configuration.** It covers stages, paper patterns, decimal scoring, languages, pricing and the extension points X-1 to X-12. Core code reads only the Pydantic models in `packages/core/exam_pack/`, never exam names, so a new exam is a new YAML file, not a code change.
+- **House rules for every model:**
+  - `extra="forbid"`: a misspelt key is an error, never silently "unset";
+  - `frozen=True`: a loaded pack is read-only;
+  - marks are `Decimal` with at most 3 decimal places (R-5; Postgres `NUMERIC(6,3)` in F1.3), so `-0.333` stays exact;
+  - plugin codes are plain strings. The plugin registry (F1.2) checks that they exist.
+- **The loader's errors name the file and the field,** for example `pack.yaml: stages[0].patterns[0].scoring.MCQ_SINGLE.wrong: …`.
+- Rounds:
+  1. the models;
+  2. checks across fields;
+  3. the loader (YAML, duplicate keys, error format);
+  4. tests and fixtures (JEE, NEET-shaped, RRB-shaped, broken packs).
+
+- **Round 1: `packages/core/exam_pack/schema.py` (the models).**
+  - Claude wrote:
+    - the base `_Model`;
+    - the shared field types: `UpperCode`, `PluginCode`, `LangCode`, `Marks`, `Count`, `RangeText`;
+    - the leaf models: display, PYQ practice, freshness, the quality rubric with difficulty levels, generation profiles, pricing;
+    - explicit dependencies `pydantic` and `pyyaml`, plus `types-pyyaml` (dev);
+    - the fixture `tests/unit/exam_pack/fixtures/jee_main/pack.yaml`, which is the TDD example unchanged.
+  - The owner wrote, with fixes supplied by Claude on request after two reviews:
+    - `ScoringRule`: `correct > 0`, `wrong <= 0`, `unattempted` defaulting to `Decimal("0.0")`, `answer_format`, `tolerance >= 0`;
+    - `SectionPart`, and `Section`, which takes both the JEE shape (`parts`) and the NEET shape (`count`) and requires exactly one of them;
+    - `Pattern`, with `version` as a string, at least one section and at least one scoring entry;
+    - `Stage`;
+    - `ExamPack`.
+  - Review lessons:
+    - `default=` stores the given object as-is, so the defaults for `Display()` and `[]` use `default_factory=`;
+    - `Decimal("0.0")` takes a string, never a float.
+
+  Proved by (2026-12-08):
+  - ruff, ruff format and mypy (strict) are clean;
+  - the JEE fixture loads as `JEE_MAIN`, `PAPER_1`, version `2025`, 3 sections, with `unattempted` a `Decimal`;
+  - a NEET-shape section `{subject: BIO, count: 90}` loads;
+  - these are rejected with the right message: neither parts nor count, both, empty parts, `wrong: 1.0`, `tolerance: -1`, an unquoted `version: 2025`, a misspelt key, empty `scoring`.
+
 ---
 
 ## Glossary

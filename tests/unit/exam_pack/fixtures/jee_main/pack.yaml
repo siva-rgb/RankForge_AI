@@ -1,0 +1,73 @@
+# Test fixture (F1.1): the JEE Main example from TDD §4.1, unchanged. The real pack is exam_packs/jee_main/ (F1.4).
+code: JEE_MAIN
+name: JEE Main
+conducting_body: NTA
+subject_family_refs: [STEM_PCM]
+languages: [en]                  # X-11; later: hi, gu, ...
+display: {bilingual: false}
+question_types: [MCQ_SINGLE, NUMERICAL_VALUE]     # X-2
+
+stages:                          # X-1; single-stage exam
+  - code: PAPER_1
+    name: Paper 1 (B.E./B.Tech)
+    patterns:
+      - version: "2025"          # re-verify every cycle
+        duration_min: 180
+        sections:
+          - {subject: PHY, parts: [{type: MCQ_SINGLE, count: 20}, {type: NUMERICAL_VALUE, count: 5}]}
+          - {subject: CHE, parts: [{type: MCQ_SINGLE, count: 20}, {type: NUMERICAL_VALUE, count: 5}]}
+          - {subject: MAT, parts: [{type: MCQ_SINGLE, count: 20}, {type: NUMERICAL_VALUE, count: 5}]}
+        scoring:                 # decimals, never integers (R-5)
+          MCQ_SINGLE:      {correct: 4.0, wrong: -1.0, unattempted: 0.0}
+          NUMERICAL_VALUE: {correct: 4.0, wrong: -1.0, unattempted: 0.0,
+                            answer_format: integer, tolerance: 0}
+
+generation_profiles:             # X-5
+  - match: {subject: PHY, question_type: NUMERICAL_VALUE}
+    verifier: sympy_numeric
+    distractor_strategy: code_mutation      # writes question_wrong_answer_map
+    agents: [architect, synthesizer, verifier, blind_solver, distractor, critic]
+    answer_constraints: {integer_only: true, range: [0, 9999]}   # G-09
+  - match: {subject: PHY, question_type: MCQ_SINGLE, form: numeric}
+    verifier: sympy_numeric
+    distractor_strategy: code_mutation
+  - match: {subject: PHY, question_type: MCQ_SINGLE, form: conceptual}
+    verifier: grounding_check
+    distractor_strategy: misconception_library
+  - match: {subject: CHE, question_type: MCQ_SINGLE, form: organic}
+    verifier: grounding_check            # rdkit_chem later (G-06)
+    distractor_strategy: misconception_library
+  - match: {subject: MAT, question_type: "*"}
+    verifier: sympy_numeric              # symbolic answers: evaluate every option
+    distractor_strategy: code_mutation
+
+quality_rubric:                  # X-6 (G-08)
+  criteria: [solvable, single_correct, in_syllabus, unambiguous, distractor_plausible,
+             difficulty_match, no_answer_leak, realistic_values]
+  multi_concept_allowed: true
+  difficulty:
+    easy:   {concepts: 1,    steps: "1-2", traps: 0,     target_solve_time_s: [45, 90],  initial_elo: 1300}
+    medium: {concepts: "1-2", steps: "2-4", traps: "0-1", target_solve_time_s: [90, 180], initial_elo: 1500}
+    hard:   {concepts: "2-3", steps: "3-6", traps: "1+",  target_solve_time_s: [150, 300], initial_elo: 1700}
+  reject_if: [solve_time_over_max, tedious_arithmetic_only]
+
+grounding_policy:                # X-7
+  PHY: syllabus_bounded
+  CHE: syllabus_bounded
+  MAT: syllabus_bounded
+
+freshness: static                # X-10
+
+prediction: nta_percentile       # X-8
+remediation:                     # X-9
+  PHY: misconception_quiz
+  CHE: misconception_quiz
+  MAT: misconception_quiz
+player_skin: nta_cbt             # X-12
+
+pyq_practice: {enabled: false}   # G-11: switched on per source after legal clearance
+
+pricing:                         # G-02; ALL values are placeholders (owner D-2)
+  price_inr: 50.00
+  includes: {scope: all_mocks_and_practice, valid_for: exam_cycle}   # Q-1 default
+  free_allowance: {mocks: 1}

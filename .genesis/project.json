@@ -9,7 +9,7 @@
     "non_goals": [],
     "trust_boundary": "local repository",
     "created_at": "2026-11-27T14:12:16.638Z",
-    "updated_at": "2026-12-07T17:02:08.958Z"
+    "updated_at": "2026-12-08T13:45:47.154Z"
   },
   "policy": {
     "ponytail": "full",
@@ -1338,7 +1338,7 @@
     {
       "id": "F1.1",
       "outcome": "Exam Pack Pydantic schema + loader for the full pack.yaml (stages, patterns, decimal scoring, answer formats, languages/display, player_skin, pricing, generation_profiles, quality_rubric, grounding_policy, remediation, freshness, pyq_practice, subject_family_refs); errors name file and field",
-      "state": "queued",
+      "state": "active",
       "risk": "medium",
       "owner": null,
       "scope": [
@@ -1381,7 +1381,7 @@
       "failures": [],
       "limitations": [],
       "created_at": "2026-11-27T18:18:09.974Z",
-      "updated_at": "2026-11-27T18:35:34.388Z"
+      "updated_at": "2026-12-08T13:45:47.149Z"
     },
     {
       "id": "F1.2",
