@@ -1033,6 +1033,47 @@ Next code task: **F1.1** (Exam Pack schema and loader). C-SME-PHY, owner paperwo
   - a NEET-shape section `{subject: BIO, count: 90}` loads;
   - these are rejected with the right message: neither parts nor count, both, empty parts, `wrong: 1.0`, `tolerance: -1`, an unquoted `version: 2025`, a misspelt key, empty `scoring`.
 
+- **Round 2: checks across fields (`ExamPack._consistent`), written requirements-first.** Each requirement below traces to FR-1 and will be proven in Round 4 by tests named after its ID (`test_req_ep_2xx_…`). All of them run after every field has passed its own Round 1 check.
+
+  | ID | The loader shall… | Why |
+  |---|---|---|
+  | REQ-EP-201 | reject a value listed twice in `languages`, `question_types` or `subject_family_refs` (`<field>: X is listed twice`) | a duplicate is a copy-paste error |
+  | REQ-EP-202 | reject two stages with the same code | results are stored per `stage_code` (F1.3) |
+  | REQ-EP-203 | reject a pattern version listed twice in one stage, but allow the same version in different stages | RRB `CBT_1` and `CBT_2` both have `"2025"` |
+  | REQ-EP-204 | reject `scoring` for a type missing from `question_types` | a sign of a typo in one of the two |
+  | REQ-EP-205 | reject a section part whose type is missing from `question_types` | no question-type plugin is declared for it (F1.2) |
+  | REQ-EP-206 | reject a type used in a pattern with no marks in that pattern, reported once per type | otherwise answers can't be scored (R-5) |
+  | REQ-EP-207 | require exactly one `grounding_policy` and one `remediation` entry per subject used, and no others | X-7 and X-9; an extra entry is usually a typo |
+  | REQ-EP-208 | apply the 207 rule to per-subject `freshness`, and allow `static` | X-10 |
+  | REQ-EP-209 | reject a profile whose subject isn't in the pack, or whose question type is neither `*` nor declared | a profile that matches nothing leaves items with no verifier (X-5) |
+  | REQ-EP-210 | reject `display.bilingual` with fewer than 2 *different* languages | X-11 |
+  | REQ-EP-211 | report all problems in one error, each starting with its field path | one pass to fix a pack, and Round 3 turns each into `file: field: message` |
+
+  - Claude wrote:
+    - the requirements;
+    - the helpers `_duplicates` and `_check_keys`;
+    - the `subjects` property;
+    - the validator frame that collects problems and raises them joined with `; `.
+  - The owner wrote all three parts by hand. The first review found 7 bugs, and Claude supplied a tested fix script:
+    - `_check_keys` was called with 2 of its 4 arguments, so every pack crashed;
+    - a NEET-shape section crashed, because `sec.parts` is `None` (`or []`);
+    - REQ-EP-206 was missing;
+    - the `"*"` test compared the whole `question_types` list instead of `m.question_type`, so JEE's own Maths profile would have been rejected;
+    - field-path typos `remidation` and `pattens`;
+    - a generator was passed where a list is required (strict mypy);
+    - the message wording didn't match the requirements.
+
+  Proved by (2026-12-11):
+  - ruff, ruff format and strict mypy are clean;
+  - the JEE pack loads, with subjects `{CHE, MAT, PHY}`;
+  - a pack with 9 faults gives the 9 required messages in one error;
+  - each rule checked on its own:
+    - 203: the same version in two stages is accepted; a duplicate in one stage is rejected;
+    - 206: one message although 3 sections use the type;
+    - 208: per-subject `freshness` missing `CHE` and `MAT` is rejected;
+    - 209: a profile type `MATRIX` is rejected;
+    - a NEET-shape section with `bilingual` and `[en, hi]` is accepted.
+
 ---
 
 ## Glossary

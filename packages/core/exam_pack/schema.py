@@ -113,26 +113,6 @@ class Pricing(_Model):  # G-02; values are placeholders until the owner decides 
     free_allowance: dict[PluginCode, Annotated[int, Field(ge=0)]] = Field(default_factory=dict)
 
 
-# ---- YOUR PART A: scoring and sections ---------------------------------------------------------
-# 1. class ScoringRule(_Model): marks for one question type (TDD §4.1, "scoring:").
-#      correct: Marks, must be > 0            hint: Annotated[Marks, Field(gt=0)]
-#      wrong: Marks, must be <= 0             (negative marking, or 0.0 for none)
-#      unattempted: Marks, default Decimal("0.0")
-#      answer_format: Literal["integer", "decimal"] | None = None    (NUMERICAL_VALUE answers)
-#      tolerance: Marks | None = None, must be >= 0                  (allowed answer error)
-#
-# 2. class SectionPart(_Model):  type: UpperCode,  count: Count
-#      (JEE style: {type: MCQ_SINGLE, count: 20})
-#
-# 3. class Section(_Model): one subject's block of questions in a paper. Two shapes exist:
-#      JEE:  {subject: PHY, parts: [{type: MCQ_SINGLE, count: 20}, ...]}
-#      NEET: {subject: BIO, count: 90, compulsory: true}
-#    fields: subject: UpperCode;  parts: list[SectionPart] | None = None;
-#            count: Count | None = None;  compulsory: bool = True
-#    plus a @model_validator(mode="after") (see DifficultyLevel above for the shape) that raises
-#    ValueError("give either parts or count, not both") / ("give parts or count") unless EXACTLY one
-#    of parts / count is set. If parts is given it must not be empty.
-# ------------------------------------------------------------------------------------------------
 class ScoringRule(_Model):
     correct: Annotated[Marks, Field(gt=0)]
     wrong: Annotated[Marks, Field(le=0)]
@@ -163,18 +143,6 @@ class Section(_Model):
         return self
 
 
-# ---- YOUR PART B: patterns and stages ----------------------------------------------------------
-# 4. class Pattern(_Model): one year's paper pattern (patterns change; each version is kept).
-#      version: str, not empty               hint: Annotated[str, StringConstraints(min_length=1)]
-#                                            (YAML: write "2025" in quotes; a bare 2025 is an int
-#                                             and Pydantic will refuse it, which is what we want)
-#      duration_min: Count
-#      sections: list[Section], at least 1   hint: Field(min_length=1)
-#      scoring: dict[UpperCode, ScoringRule], at least 1   (key = question type)
-#
-# 5. class Stage(_Model): one sitting of the exam (JEE: PAPER_1; RRB NTPC: CBT_1 and CBT_2).
-#      code: UpperCode;  name: str | None = None;  patterns: list[Pattern], at least 1
-# ------------------------------------------------------------------------------------------------
 class Pattern(_Model):
     version: Annotated[str, StringConstraints(min_length=1)]
     duration_min: Count
@@ -188,27 +156,24 @@ class Stage(_Model):
     patterns: Annotated[list[Pattern], Field(min_length=1)]
 
 
-# ---- YOUR PART C: the pack itself --------------------------------------------------------------
-# 6. class ExamPack(_Model): the whole pack.yaml. Field names = the YAML keys in TDD §4.1.
-#    Required (no default):
-#      code: UpperCode;  name: str (min_length=1);  conducting_body: str (min_length=1)
-#      subject_family_refs: list[UpperCode], at least 1
-#      languages: list[LangCode], at least 1
-#      question_types: list[UpperCode], at least 1
-#      stages: list[Stage], at least 1
-#      quality_rubric: QualityRubric
-#      grounding_policy: dict[UpperCode, PluginCode]       (subject -> policy, X-7)
-#      freshness: Freshness                                (X-10)
-#      prediction: PluginCode                              (X-8)
-#      remediation: dict[UpperCode, PluginCode]            (subject -> mode, X-9)
-#      player_skin: PluginCode                             (X-12)
-#      pricing: Pricing
-#    With defaults:
-#      display: Display = Field(default_factory=Display)
-#      generation_profiles: list[GenerationProfile] = Field(default_factory=list)
-#      pyq_practice: PyqPractice = Field(default_factory=lambda: PyqPractice(enabled=False))
-#    (Round 2 adds the checks across fields: every subject has a grounding policy, and so on.)
-# ------------------------------------------------------------------------------------------------
+# ---- written by Claude: helpers for the checks across fields (Round 2) --------------------------
+def _duplicates(items: list[str]) -> list[str]:
+    """The values that occur more than once, in first-seen order: ['A', 'B', 'A'] -> ['A']."""
+    seen: set[str] = set()
+    dupes: list[str] = []
+    for item in items:
+        if item in seen and item not in dupes:
+            dupes.append(item)
+        seen.add(item)
+    return dupes
+
+
+def _check_keys(field: str, keys: set[str], subjects: set[str], problems: list[str]) -> None:
+    """A per-subject map must name exactly the pack's subjects: none missing, none unknown."""
+    for missing in sorted(subjects - keys):
+        problems.append(f"{field}: no entry for subject {missing}")
+    for unknown in sorted(keys - subjects):
+        problems.append(f"{field}: {unknown} is not a subject of any paper in this pack")
 
 
 class ExamPack(_Model):
@@ -229,3 +194,65 @@ class ExamPack(_Model):
     display: Display = Field(default_factory=Display)
     generation_profiles: list[GenerationProfile] = Field(default_factory=list)
     pyq_practice: PyqPractice = Field(default_factory=lambda: PyqPractice(enabled=False))
+
+    @property
+    def subjects(self) -> set[str]:
+        """Every subject code that appears in a section of any stage's pattern."""
+        return {s.subject for st in self.stages for p in st.patterns for s in p.sections}
+
+    @model_validator(mode="after")
+    def _consistent(self) -> ExamPack:
+        problems: list[str] = []
+
+        for field, value in (
+            ("languages", self.languages),
+            ("question_types", self.question_types),
+            ("subject_family_refs", self.subject_family_refs),
+        ):
+            for d in _duplicates(value):
+                problems.append(f"{field}: {d} is listed twice")
+
+        for d in _duplicates([st.code for st in self.stages]):
+            problems.append(f"stages: stage code {d} is used twice")
+        for i, st in enumerate(self.stages):
+            for d in _duplicates([pat.version for pat in st.patterns]):
+                problems.append(f"stages[{i}].patterns: version {d} is listed twice")
+
+        declared = set(self.question_types)
+        for i, st in enumerate(self.stages):
+            for j, pat in enumerate(st.patterns):
+                where = f"stages[{i}].patterns[{j}]"
+                for qt in pat.scoring:
+                    if qt not in declared:
+                        problems.append(f"{where}.scoring: {qt} is not in question_types")
+                used: set[str] = set()
+                for k, sec in enumerate(pat.sections):
+                    for part in sec.parts or []:
+                        used.add(part.type)
+                        if part.type not in declared:
+                            problems.append(
+                                f"{where}.sections[{k}]: {part.type} is not in question_types"
+                            )
+                for qt in sorted(used - set(pat.scoring)):  # once per type, not once per section
+                    problems.append(f"{where}.scoring: no marks for {qt}")
+
+        subjects = self.subjects
+        _check_keys("grounding_policy", set(self.grounding_policy), subjects, problems)
+        _check_keys("remediation", set(self.remediation), subjects, problems)
+        if isinstance(self.freshness, dict):
+            _check_keys("freshness", set(self.freshness), subjects, problems)
+        for k, profile in enumerate(self.generation_profiles):
+            where = f"generation_profiles[{k}].match"
+            m = profile.match
+            if m.subject not in subjects:
+                problems.append(f"{where}.subject: {m.subject} is not a subject of this pack")
+            if m.question_type != "*" and m.question_type not in declared:
+                problems.append(
+                    f"{where}.question_type: {m.question_type} is not in question_types"
+                )
+
+        if self.display.bilingual and len(set(self.languages)) < 2:
+            problems.append("display.bilingual: needs at least 2 languages")
+        if problems:
+            raise ValueError("; ".join(problems))
+        return self
