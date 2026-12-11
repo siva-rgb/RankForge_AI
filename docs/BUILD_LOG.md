@@ -1074,6 +1074,49 @@ Next code task: **F1.1** (Exam Pack schema and loader). C-SME-PHY, owner paperwo
     - 209: a profile type `MATRIX` is rejected;
     - a NEET-shape section with `bilingual` and `[en, hi]` is accepted.
 
+- **Round 3: the loader (`load_pack`, `PackError`), written requirements-first.** Each requirement traces to FR-1 and to the F1.1 outcome "errors name file and field". Round 4 will prove each one with a test named after its ID (`test_req_ep_3xx_…`).
+
+  | ID | The loader shall… | Why |
+  |---|---|---|
+  | REQ-EP-301 | accept a pack directory (it reads `<dir>/pack.yaml`) or the `pack.yaml` path, and return a checked `ExamPack` | the seed CLI (F1.3) and the tests point at `exam_packs/<code>` |
+  | REQ-EP-302 | report a missing file as `<file>: file not found` | the commonest mistake; a traceback would hide it |
+  | REQ-EP-303 | report invalid YAML as `<file>: line N: <problem>`, with N counted from 1 | the author can go straight to the line |
+  | REQ-EP-304 | reject a key repeated in one mapping: `line N: duplicate key 'k' (first on line M)` | plain PyYAML silently keeps the last value |
+  | REQ-EP-305 | reject a file whose top level isn't a mapping, including an empty file: `must be a YAML mapping of key: value pairs, got <type>` | clearer than Pydantic's own message |
+  | REQ-EP-306 | report schema errors one per line, as `<file>: <field path>: <message>`. The path is in YAML form (`stages[0].patterns[0]…`), and each Round 2 problem gets its own line. | the F1.1 outcome |
+  | REQ-EP-307 | raise one exception type, `PackError`, with `.path` and `.problems` | callers catch one thing and read problems without parsing text |
+  | REQ-EP-308 | read the file as UTF-8 only (`not UTF-8 text`); report any other read failure as `cannot read: <reason>` | Hindi text (X-11); Windows' default encoding would garble it |
+  | REQ-EP-309 | build only plain data, never Python objects named by YAML tags | security: `!!python/object` could run code |
+
+  - Claude wrote:
+    - the requirements;
+    - `PackError`;
+    - `_UniqueKeyLoader`, a `SafeLoader` that refuses a repeated key;
+    - `_field_path`;
+    - the directory-or-file handling;
+    - the `__init__.py` exports.
+  - The owner wrote Parts A (read), B (parse) and C (validate) by hand, over several review passes. The fixes were:
+    - specific `except` blocks instead of `except Exception`, and in the right order;
+    - `PackError(shown, [...])` with 2 arguments, never `[{e}]`, which is a set;
+    - `yaml.load` with our loader, not `safe_load`, which takes no `Loader=` and would drop the duplicate-key check;
+    - `return` the validated pack, and raise with the `problems` list (mypy's "Missing return statement" had been used as the message);
+    - the prefix `Value error, ` with a lowercase `e`, and splitting on `; `;
+    - exact message wording;
+    - `# noqa: S506`, because ruff can't see that the custom loader is safe.
+
+  Proved by (2026-12-11):
+  - ruff, ruff format and strict mypy are clean;
+  - JEE loads from the directory and from the file;
+  - 11 broken inputs each give the required message, with the original error kept as the cause:
+    - a missing file, and a directory with no pack.yaml;
+    - an unclosed `[`;
+    - a duplicate key in block form and in `{x: 1, x: 2}` form;
+    - an empty file, and a top-level list;
+    - a binary file;
+    - a `!!python/object` tag, which is refused;
+    - `wrong: 1.0`, reported at its field path;
+    - two Round 2 faults, reported as 2 lines.
+
 ---
 
 ## Glossary
