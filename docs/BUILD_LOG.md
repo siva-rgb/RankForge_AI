@@ -1153,6 +1153,40 @@ Next code task: **F1.1** (Exam Pack schema and loader). C-SME-PHY, owner paperwo
     - plain `SafeLoader`, which lets duplicate keys through.
   - **Open, for the independent review:** CI (`ci.yml`) runs only `tests/smoke`, so these unit tests run through the F1.1 `unit` gate but not on GitHub. Changing that is outside F1.1's scope.
 
+- **Independent review 1 (2026-12-12, at `2bbf78f`, after the gates passed):** no blockers, 7 should-fix items and 5 nits. Every finding was reproduced by running it, and Claude re-ran the 4 most serious. The owner approved fixing 1–7 and 11 now; 8–10 go to the backlog:
+  - 8: other likely mistakes to reject, such as duplicate profile matches, a subject in two sections, or a type twice in one section;
+  - 9: cleaner error paths for union fields and dict keys;
+  - 10: YAML error context, e.g. "found duplicate anchor".
+
+  The test gaps from item 12 that weren't fixed this round (tests 201 and 207 each make more than one change; nothing yet for BOM, tabs or a mark of 1000), and CI running unit tests, go to the backlog too.
+
+- **Round 5: fixes from the review, written requirements-first.** Claude wrote the 14 tests first, and they failed against the Round 4 code.
+
+  | ID | The loader shall… | Review item |
+  |---|---|---|
+  | REQ-EP-110 | make a loaded pack read-only all the way down: lists are tuples (`Frozen[X]`), maps refuse assignment (`FrozenMap[K, V]`, a read-only view), and `model_dump()` still gives plain dicts | 5 |
+  | REQ-EP-111 | never quietly convert a wrong type: counts are strict ints, flags are strict bools, marks and prices are numbers and never text (`Number`) | 6 |
+  | REQ-EP-112 | reject values outside their limits: `wrong <= unattempted < correct`; answer range min <= max; concepts/steps/traps >= 0, with ranges written low to high; `initial_elo` > 0; no blank `version` | 7 |
+  | REQ-EP-212 | in a pattern with a count-only section, require marks for every declared question type | 4 |
+  | REQ-EP-310 | turn any YAML error into a PackError, including a character YAML doesn't allow, reported with its line | 1 |
+  | REQ-EP-311 | report YAML nested too deeply as `nested too deeply` instead of crashing with RecursionError | 2 |
+  | REQ-EP-312 | accept YAML merge keys (`<<: *anchor`); a block's own keys may override merged ones, and duplicates among its own keys are still caught | 3 |
+  | REQ-EP-313 | report an unusable path (e.g. one with a null character) as `cannot read: …` | 11 |
+
+  - Claude wrote:
+    - the tests;
+    - the merge-key fix in `_UniqueKeyLoader`;
+    - the shared types `Number`, `Count` (now strict), `RangeText` (now checks low <= high), `Small`, `Frozen` and `FrozenMap`;
+    - at the owner's request, the field changes in `schema.py` after reviewing the owner's attempt. That attempt used `PlainSerializer(FrozenMap)` instead of `dict`; `= Field()`, which made two optional fields required; `default_factory=FrozenMap`, which isn't callable; and `Frozen` on lists that are built up inside functions.
+  - The owner wrote the three new `except` blocks in `loader.py`. `ValueError` is caught after `UnicodeDecodeError`, which is a subclass of it.
+  - Claude removed the Round 3 `YOUR PART` instruction comments.
+  - Lesson: Pydantic's `frozen=True` only stops a field being replaced, not changes to the list or dict inside it. Any model that is loaded once and shared, such as the F1.2 registry, uses `Frozen` and `FrozenMap` from the start, with a test that tries to change a nested value.
+
+  Proved by (2026-12-12):
+  - **51 passed**;
+  - ruff, ruff format and strict mypy (`packages`, `apps/api` and the test file) are clean;
+  - the 14 new tests failed against the Round 4 code before the fixes.
+
 ---
 
 ## Glossary

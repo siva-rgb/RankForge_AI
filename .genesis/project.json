@@ -9,7 +9,7 @@
     "non_goals": [],
     "trust_boundary": "local repository",
     "created_at": "2026-11-27T14:12:16.638Z",
-    "updated_at": "2026-12-08T13:45:47.154Z"
+    "updated_at": "2026-12-12T07:39:10.482Z"
   },
   "policy": {
     "ponytail": "full",
@@ -1357,15 +1357,25 @@
           "id": "unit",
           "command": "uv run pytest -q -p no:cacheprovider tests/unit/exam_pack",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "path": ".genesis/evidence/F1.1-unit.json",
+            "source_hash": "3a0e7259aac932d0a1004d6105f30fe650f1b836764f57f6aab4f276a81c0d71",
+            "hash": "45c5ea9d5084f7d5e9e80f6e098d0f260db038e45077489f7689578aaa31e229",
+            "observed_at": "2026-12-12T07:39:10.097Z"
+          }
         },
         {
           "id": "clean-tree",
           "command": "bash scripts/doctor.sh --clean-tree",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "path": ".genesis/evidence/F1.1-clean-tree.json",
+            "source_hash": "3a0e7259aac932d0a1004d6105f30fe650f1b836764f57f6aab4f276a81c0d71",
+            "hash": "42cfd6a0b11d66a33e896fa38d91ac360fedb80904b348f0376742a2d104a7de",
+            "observed_at": "2026-12-12T07:39:10.384Z"
+          }
         },
         {
           "id": "independent-review",
@@ -1381,7 +1391,7 @@
       "failures": [],
       "limitations": [],
       "created_at": "2026-11-27T18:18:09.974Z",
-      "updated_at": "2026-12-08T13:45:47.149Z"
+      "updated_at": "2026-12-12T07:39:10.481Z"
     },
     {
       "id": "F1.2",

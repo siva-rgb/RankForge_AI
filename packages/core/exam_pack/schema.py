@@ -13,10 +13,23 @@ Rules for every model here:
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from decimal import Decimal
-from typing import Annotated, Literal
+from types import MappingProxyType
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    PlainSerializer,
+    StrictBool,
+    StrictInt,
+    StringConstraints,
+    model_validator,
+)
 
 
 class _Model(BaseModel):
@@ -33,23 +46,55 @@ PluginCode = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]*$")]
 LangCode = Annotated[str, StringConstraints(pattern=r"^[a-z]{2}$")]
 """ISO 639-1 language code: en, hi, gu."""
 
-Marks = Annotated[Decimal, Field(max_digits=6, decimal_places=3)]
+
+def _number(value: Any) -> Any:
+    """Marks and money must be written as numbers: 4.0, -1, -0.333 (not "4.0", not true)."""
+    if isinstance(value, bool) or not isinstance(value, int | float | Decimal):
+        raise ValueError("must be a number, e.g. 4.0")
+    return value
+
+
+Number = Annotated[Decimal, BeforeValidator(_number)]
+"""Any number written as a number (never as text or true/false), kept as an exact Decimal."""
+
+Marks = Annotated[Number, Field(max_digits=6, decimal_places=3)]
 """A mark value such as 4.0, -1.0 or -0.333 (fits Postgres NUMERIC(6,3), task F1.3)."""
 
-Count = Annotated[int, Field(gt=0)]
+Count = Annotated[StrictInt, Field(gt=0)]
 """A positive whole number: question counts, minutes, days."""
 
-RangeText = Annotated[str, StringConstraints(pattern=r"^\d+(-\d+|\+)?$")]
+
+def _low_le_high(text: str) -> str:
+    low, _, high = text.partition("-")
+    if high and int(low) > int(high):
+        raise ValueError(f"{text}: the low end is above the high end")
+    return text
+
+
+RangeText = Annotated[
+    str, StringConstraints(pattern=r"^\d+(-\d+|\+)?$"), AfterValidator(_low_le_high)
+]
 """A small range as text: "1-2", "1+" (one or more). A single number is written as an int."""
+
+Small = Annotated[StrictInt, Field(ge=0)] | RangeText
+"""A small count (0 or more) or a range: concepts, steps, traps."""
+
+type FrozenMap[K, V] = Annotated[
+    Mapping[K, V], AfterValidator(MappingProxyType), PlainSerializer(dict)
+]
+"""A read-only dict: a loaded pack can't be changed by accident (REQ-EP-110)."""
+
+type Frozen[T] = Annotated[Sequence[T], AfterValidator(tuple)]
+"""A read-only list (stored as a tuple): written in YAML as a list, as before (REQ-EP-110)."""
 
 
 # ---- written by Claude: leaf models ------------------------------------------------------------
 class Display(_Model):
-    bilingual: bool = False  # show two languages side by side (needs >= 2 languages, Round 2)
+    bilingual: StrictBool = False  # show two languages side by side (needs >= 2 languages, Round 2)
 
 
 class PyqPractice(_Model):
-    enabled: bool  # G-11: switched on per source only after legal clearance
+    enabled: StrictBool  # G-11: switched on per source only after legal clearance
 
 
 class FreshnessWindow(_Model):
@@ -57,16 +102,16 @@ class FreshnessWindow(_Model):
     review_sla_hours: Count  # fast-lane review deadline for new items
 
 
-Freshness = Literal["static"] | dict[UpperCode, Literal["static"] | FreshnessWindow]
+Freshness = Literal["static"] | FrozenMap[UpperCode, Literal["static"] | FreshnessWindow]
 """X-10: 'static' for the whole exam, or per subject: {GA: {valid_days: 180, ...}, MAT: static}."""
 
 
 class DifficultyLevel(_Model):
-    concepts: int | RangeText
-    steps: int | RangeText
-    traps: int | RangeText
+    concepts: Small
+    steps: Small
+    traps: Small
     target_solve_time_s: tuple[Count, Count]  # [min, max] seconds
-    initial_elo: int  # starting Elo for items at this level (learner model, TDD §5.6)
+    initial_elo: Count  # starting Elo for items at this level (learner model, TDD §5.6)
 
     @model_validator(mode="after")
     def _min_le_max(self) -> DifficultyLevel:
@@ -77,10 +122,10 @@ class DifficultyLevel(_Model):
 
 
 class QualityRubric(_Model):  # X-6
-    criteria: list[PluginCode] = Field(min_length=1)
-    multi_concept_allowed: bool
-    difficulty: dict[PluginCode, DifficultyLevel] = Field(min_length=1)  # easy / medium / hard
-    reject_if: list[PluginCode] = Field(default_factory=list)
+    criteria: Frozen[PluginCode] = Field(min_length=1)
+    multi_concept_allowed: StrictBool
+    difficulty: FrozenMap[PluginCode, DifficultyLevel] = Field(min_length=1)  # easy/medium/hard
+    reject_if: Frozen[PluginCode] = ()
 
 
 class ProfileMatch(_Model):
@@ -90,15 +135,21 @@ class ProfileMatch(_Model):
 
 
 class AnswerConstraints(_Model):
-    integer_only: bool = False
-    range: tuple[Decimal, Decimal] | None = None  # [min, max] allowed answer (G-09)
+    integer_only: StrictBool = False
+    range: tuple[Number, Number] | None = None  # [min, max] allowed answer (G-09)
+
+    @model_validator(mode="after")
+    def _min_le_max(self) -> AnswerConstraints:
+        if self.range is not None and self.range[0] > self.range[1]:
+            raise ValueError(f"range: min {self.range[0]} is greater than max {self.range[1]}")
+        return self
 
 
 class GenerationProfile(_Model):  # X-5
     match: ProfileMatch
     verifier: PluginCode  # X-3
     distractor_strategy: PluginCode  # X-4
-    agents: list[PluginCode] | None = None  # None = the graph's default agents
+    agents: Frozen[PluginCode] | None = None  # None = the graph's default agents
     answer_constraints: AnswerConstraints | None = None
 
 
@@ -108,9 +159,11 @@ class PricingIncludes(_Model):
 
 
 class Pricing(_Model):  # G-02; values are placeholders until the owner decides (D-2)
-    price_inr: Annotated[Decimal, Field(ge=0, max_digits=10, decimal_places=2)]
+    price_inr: Annotated[Number, Field(ge=0, max_digits=10, decimal_places=2)]
     includes: PricingIncludes
-    free_allowance: dict[PluginCode, Annotated[int, Field(ge=0)]] = Field(default_factory=dict)
+    free_allowance: FrozenMap[PluginCode, Annotated[StrictInt, Field(ge=0)]] = Field(
+        default_factory=lambda: MappingProxyType({})
+    )
 
 
 class ScoringRule(_Model):
@@ -120,6 +173,12 @@ class ScoringRule(_Model):
     answer_format: Literal["integer", "decimal"] | None = None
     tolerance: Annotated[Marks, Field(ge=0)] | None = None
 
+    @model_validator(mode="after")
+    def _unattempted_between(self) -> ScoringRule:
+        if not self.wrong <= self.unattempted < self.correct:
+            raise ValueError("unattempted: must be at least wrong and less than correct")
+        return self
+
 
 class SectionPart(_Model):
     type: UpperCode
@@ -128,9 +187,9 @@ class SectionPart(_Model):
 
 class Section(_Model):
     subject: UpperCode
-    parts: list[SectionPart] | None = None
+    parts: Frozen[SectionPart] | None = None
     count: Count | None = None
-    compulsory: bool = True
+    compulsory: StrictBool = True
 
     @model_validator(mode="after")
     def _parts_or_count(self) -> Section:
@@ -144,20 +203,20 @@ class Section(_Model):
 
 
 class Pattern(_Model):
-    version: Annotated[str, StringConstraints(min_length=1)]
+    version: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
     duration_min: Count
-    sections: Annotated[list[Section], Field(min_length=1)]
-    scoring: Annotated[dict[UpperCode, ScoringRule], Field(min_length=1)]
+    sections: Annotated[Frozen[Section], Field(min_length=1)]
+    scoring: Annotated[FrozenMap[UpperCode, ScoringRule], Field(min_length=1)]
 
 
 class Stage(_Model):
     code: UpperCode
     name: str | None = None
-    patterns: Annotated[list[Pattern], Field(min_length=1)]
+    patterns: Annotated[Frozen[Pattern], Field(min_length=1)]
 
 
 # ---- written by Claude: helpers for the checks across fields (Round 2) --------------------------
-def _duplicates(items: list[str]) -> list[str]:
+def _duplicates(items: Sequence[str]) -> list[str]:
     """The values that occur more than once, in first-seen order: ['A', 'B', 'A'] -> ['A']."""
     seen: set[str] = set()
     dupes: list[str] = []
@@ -180,19 +239,19 @@ class ExamPack(_Model):
     code: UpperCode
     name: Annotated[str, Field(min_length=1)]
     conducting_body: Annotated[str, Field(min_length=1)]
-    subject_family_refs: Annotated[list[UpperCode], Field(min_length=1)]
-    languages: Annotated[list[LangCode], Field(min_length=1)]
-    question_types: Annotated[list[UpperCode], Field(min_length=1)]
-    stages: Annotated[list[Stage], Field(min_length=1)]
+    subject_family_refs: Annotated[Frozen[UpperCode], Field(min_length=1)]
+    languages: Annotated[Frozen[LangCode], Field(min_length=1)]
+    question_types: Annotated[Frozen[UpperCode], Field(min_length=1)]
+    stages: Annotated[Frozen[Stage], Field(min_length=1)]
     quality_rubric: QualityRubric
-    grounding_policy: dict[UpperCode, PluginCode]
+    grounding_policy: FrozenMap[UpperCode, PluginCode]
     freshness: Freshness
     prediction: PluginCode
-    remediation: dict[UpperCode, PluginCode]
+    remediation: FrozenMap[UpperCode, PluginCode]
     player_skin: PluginCode
     pricing: Pricing
     display: Display = Field(default_factory=Display)
-    generation_profiles: list[GenerationProfile] = Field(default_factory=list)
+    generation_profiles: Frozen[GenerationProfile] = ()
     pyq_practice: PyqPractice = Field(default_factory=lambda: PyqPractice(enabled=False))
 
     @property
@@ -226,6 +285,8 @@ class ExamPack(_Model):
                     if qt not in declared:
                         problems.append(f"{where}.scoring: {qt} is not in question_types")
                 used: set[str] = set()
+                if any(sec.count is not None for sec in pat.sections):
+                    used |= declared  # a count section may hold any declared type (REQ-EP-212)
                 for k, sec in enumerate(pat.sections):
                     for part in sec.parts or []:
                         used.add(part.type)
@@ -239,7 +300,7 @@ class ExamPack(_Model):
         subjects = self.subjects
         _check_keys("grounding_policy", set(self.grounding_policy), subjects, problems)
         _check_keys("remediation", set(self.remediation), subjects, problems)
-        if isinstance(self.freshness, dict):
+        if not isinstance(self.freshness, str):
             _check_keys("freshness", set(self.freshness), subjects, problems)
         for k, profile in enumerate(self.generation_profiles):
             where = f"generation_profiles[{k}].match"

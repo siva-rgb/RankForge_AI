@@ -23,6 +23,7 @@ from yaml.nodes import MappingNode
 from core.exam_pack.schema import ExamPack
 
 PACK_FILE = "pack.yaml"
+MERGE_TAG = "tag:yaml.org,2002:merge"
 
 
 class PackError(Exception):
@@ -44,6 +45,8 @@ class _UniqueKeyLoader(yaml.SafeLoader):
     def construct_mapping(self, node: MappingNode, deep: bool = False) -> dict[Hashable, Any]:
         first_line: dict[Hashable, int] = {}
         for key_node, _value_node in node.value:
+            if key_node.tag == MERGE_TAG:  # "<<: *anchor" copies keys in (REQ-EP-312); an own
+                continue  # key may override a copied one, so only own keys are compared
             key = self.construct_object(key_node, deep=deep)
             try:
                 seen = key in first_line
@@ -78,31 +81,17 @@ def load_pack(path: str | Path) -> ExamPack:
 
     shown = p.as_posix()  # the path as written in every message, with / on Windows too
 
-    # ---- YOUR PART A: read the file (REQ-EP-302, 308) ------------------------------------------
-    # text = p.read_text(encoding="utf-8"), but turn each failure into a PackError(shown, [...]):
-    #   FileNotFoundError  -> "file not found"
-    #   UnicodeDecodeError -> "not UTF-8 text"
-    #   OSError (anything else, e.g. permission denied) -> f"cannot read: {e.strerror}"
-    # Order matters: FileNotFoundError is a kind of OSError, so catch it first.
-    # Use "raise PackError(...) from e" so the original error stays attached for debugging.
-    # ---------------------------------------------------------------------------------------------
     try:
         text = p.read_text(encoding="utf-8")
     except FileNotFoundError as e:
         raise PackError(shown, ["file not found"]) from e
     except UnicodeDecodeError as e:
         raise PackError(shown, ["not UTF-8 text"]) from e
+    except ValueError as e:
+        raise PackError(shown, [f"cannot read: {e}"]) from e
     except OSError as e:
         raise PackError(shown, [f"cannot read: {e.strerror}"]) from e
 
-    # ---- YOUR PART B: parse the YAML (REQ-EP-303, 304, 305) ------------------------------------
-    # data = yaml.load(text, Loader=_UniqueKeyLoader)       (never yaml.load without a Loader)
-    #   - yaml.MarkedYAMLError e (bad syntax, and our duplicate key): it has e.problem (text) and
-    #     e.problem_mark.line (0-based, may be None):
-    #       -> f"line {line + 1}: {e.problem}"    (or just str(e.problem) when there is no mark)
-    #   - then: if data is not a dict (an empty file gives None; a list gives list):
-    #       -> f"must be a YAML mapping of key: value pairs, got {type(data).__name__}"
-    # ---------------------------------------------------------------------------------------------
     try:
         data = yaml.load(text, Loader=_UniqueKeyLoader)  # noqa: S506 (a SafeLoader subclass)
         if not isinstance(data, dict):
@@ -113,16 +102,12 @@ def load_pack(path: str | Path) -> ExamPack:
         mark = e.problem_mark
         problem = f"line {mark.line + 1}: {e.problem}" if mark else str(e.problem)
         raise PackError(shown, [problem]) from e
+    except yaml.reader.ReaderError as e:
+        line = text.count("\n", 0, e.position) + 1
+        raise PackError(shown, [f"line {line}: {str(e).splitlines()[0]}"]) from e
+    except RecursionError as e:
+        raise PackError(shown, ["nested too deeply"]) from e
 
-    # ---- YOUR PART C: check it against the schema (REQ-EP-306, 301) ----------------------------
-    # return ExamPack.model_validate(data), but on ValidationError e build the problem list from
-    # e.errors() (a list of dicts with "loc" and "msg"):
-    #   - field = _field_path(err["loc"]);  msg = err["msg"].removeprefix("Value error, ")
-    #   - field empty (the Round 2 checks run on the whole pack, so they have no location):
-    #       their msg is the problems joined by "; " -> add each one: msg.split("; ")
-    #   - otherwise add f"{field}: {msg}"
-    # then raise PackError(shown, problems) from e
-    # ---------------------------------------------------------------------------------------------
     try:
         return ExamPack.model_validate(data)
 

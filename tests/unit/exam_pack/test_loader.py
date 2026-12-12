@@ -313,3 +313,144 @@ def test_req_ep_309_no_python_objects(tmp_path: Path) -> None:
     path = write_raw(tmp_path, "code: !!python/object/apply:os.system ['echo hacked']\n")
     got = problems(path)
     assert len(got) == 1 and "could not determine a constructor" in got[0]
+
+
+# ---- Round 5: fixes from the independent review (REQ-EP-110..112, 212, 310..313) ---------------
+def test_req_ep_110_read_only_all_the_way_down() -> None:
+    pack = load_pack(FIXTURES / "jee_main")
+    with pytest.raises(AttributeError):
+        pack.languages.append("hi")  # type: ignore[attr-defined]
+    with pytest.raises(TypeError):
+        pack.grounding_policy["PHY"] = "anything"  # type: ignore[index]
+    with pytest.raises(TypeError):
+        pack.stages[0].patterns[0].scoring["MCQ_SINGLE"] = None  # type: ignore[index]
+    with pytest.raises(AttributeError):
+        pack.stages[0].patterns[0].sections[0].parts.clear()  # type: ignore[union-attr]
+    assert pack.model_dump()["grounding_policy"] == {
+        "PHY": "syllabus_bounded",
+        "CHE": "syllabus_bounded",
+        "MAT": "syllabus_bounded",
+    }
+
+
+@pytest.mark.parametrize(
+    ("change", "expected"),
+    [
+        (
+            lambda d: pattern(d)["sections"][0]["parts"][0].update(count=True),
+            "stages[0].patterns[0].sections[0].parts[0].count: Input should be a valid integer",
+        ),
+        (
+            lambda d: pattern(d)["sections"][0]["parts"][0].update(count="20"),
+            "stages[0].patterns[0].sections[0].parts[0].count: Input should be a valid integer",
+        ),
+        (
+            lambda d: pattern(d).update(duration_min=180.0),
+            "stages[0].patterns[0].duration_min: Input should be a valid integer",
+        ),
+        (
+            lambda d: d.update(display={"bilingual": "no"}),
+            "display.bilingual: Input should be a valid boolean",
+        ),
+        (
+            lambda d: d.update(pyq_practice={"enabled": 1}),
+            "pyq_practice.enabled: Input should be a valid boolean",
+        ),
+        (
+            lambda d: pattern(d)["scoring"]["MCQ_SINGLE"].update(correct="4.0"),
+            "stages[0].patterns[0].scoring.MCQ_SINGLE.correct: must be a number, e.g. 4.0",
+        ),
+        (
+            lambda d: d["pricing"].update(price_inr="50"),
+            "pricing.price_inr: must be a number, e.g. 4.0",
+        ),
+    ],
+    ids=[
+        "count-true",
+        "count-text",
+        "minutes-decimal",
+        "bool-text",
+        "bool-int",
+        "marks-text",
+        "price-text",
+    ],
+)
+def test_req_ep_111_no_quiet_type_changes(
+    tmp_path: Path, change: Callable[[dict[str, Any]], object], expected: str
+) -> None:
+    assert problems_of(tmp_path, change) == [expected]
+
+
+def test_req_ep_112_values_within_limits(tmp_path: Path) -> None:
+    got = problems_of(
+        tmp_path, lambda d: pattern(d)["scoring"]["MCQ_SINGLE"].update(unattempted=5.0)
+    )
+    assert got == [
+        "stages[0].patterns[0].scoring.MCQ_SINGLE: "
+        "unattempted: must be at least wrong and less than correct"
+    ]
+    got = problems_of(
+        tmp_path,
+        lambda d: d["generation_profiles"][0]["answer_constraints"].update(range=[9999, 0]),
+    )
+    assert got == [
+        "generation_profiles[0].answer_constraints: range: min 9999 is greater than max 0"
+    ]
+    got = problems_of(
+        tmp_path,
+        lambda d: d["quality_rubric"]["difficulty"]["easy"].update(initial_elo=-1300),
+    )
+    assert got == ["quality_rubric.difficulty.easy.initial_elo: Input should be greater than 0"]
+    got = problems_of(tmp_path, lambda d: pattern(d).update(version="  "))
+    assert got == ["stages[0].patterns[0].version: String should have at least 1 character"]
+    # concepts/steps/traps are "a number or a range": Pydantic reports both readings, so check
+    # only that each line names the field and that the real reason is among them.
+    for value, reason in ((-1, "greater than or equal to 0"), ("9-2", "low end is above")):
+        data = jee()
+        data["quality_rubric"]["difficulty"]["easy"]["steps"] = value
+        got = problems(write(tmp_path, data))
+        assert all(p.startswith("quality_rubric.difficulty.easy.steps") for p in got)
+        assert any(reason in p for p in got)
+
+
+def test_req_ep_212_count_sections_need_marks_for_every_type(tmp_path: Path) -> None:
+    neet: dict[str, Any] = yaml.safe_load((FIXTURES / "neet_ug" / "pack.yaml").read_text("utf-8"))
+    neet["question_types"].append("MATCH_LIST")
+    assert problems(write(tmp_path, neet)) == [
+        "stages[0].patterns[0].scoring: no marks for MATCH_LIST"
+    ]
+
+
+def test_req_ep_310_any_yaml_error_is_a_pack_error(tmp_path: Path) -> None:
+    path = write_raw(tmp_path, "code: JEE_MAIN\nname: JEE\x07\n")
+    assert problems(path) == [
+        "line 2: unacceptable character #x0007: special characters are not allowed"
+    ]
+
+
+def test_req_ep_311_deep_nesting_is_a_pack_error(tmp_path: Path) -> None:
+    path = write_raw(tmp_path, "code: " + "[" * 1000 + "]" * 1000 + "\n")
+    assert problems(path) == ["nested too deeply"]
+
+
+def test_req_ep_312_yaml_merge_keys_work(tmp_path: Path) -> None:
+    text = (FIXTURES / "jee_main" / "pack.yaml").read_text("utf-8")
+    text = text.replace(
+        "MCQ_SINGLE:      {correct: 4.0", "MCQ_SINGLE: &four {correct: 4.0", 1
+    ).replace(
+        "NUMERICAL_VALUE: {correct: 4.0, wrong: -1.0, unattempted: 0.0,",
+        "NUMERICAL_VALUE: {<<: *four, wrong: -2.0,",  # an own key may override a merged one
+        1,
+    )
+    rule = load_pack(write_raw(tmp_path, text)).stages[0].patterns[0].scoring["NUMERICAL_VALUE"]
+    assert (rule.correct, rule.wrong, rule.answer_format) == (
+        Decimal("4.0"),
+        Decimal("-2.0"),
+        "integer",
+    )
+    path = write_raw(tmp_path, "base: &b {x: 1}\nm: {<<: *b, y: 2, y: 3}\n")
+    assert problems(path) == ["line 2: duplicate key 'y' (first on line 2)"]
+
+
+def test_req_ep_313_unusable_path_is_a_pack_error() -> None:
+    assert problems(Path("bad\x00name.yaml")) == ["cannot read: embedded null character"]
