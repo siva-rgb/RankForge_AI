@@ -1298,6 +1298,50 @@ Next code task: **F1.1** (Exam Pack schema and loader). C-SME-PHY, owner paperwo
   - ruff, ruff format and strict mypy (`packages`, `apps/api` and the test file) are clean;
   - the repo code is identical to the scratch prototype.
 
+- **Independent review 5 (2026-12-12, at `330ba53`, gates passed). The reviewer's verdict: approve with fixes.** 5,814 unusual YAML inputs were tried, and only one kind still crashed:
+  1. **Should-fix:** `code: !!set [a]` raised a raw `TypeError`. Claude's `_UniqueKeyLoader.construct_mapping` looped over a node that wasn't a mapping.
+  2. Two Round 8 tests pinned CPython's own error wording.
+  3. `integer_only` with `[5.5, 1]` reported only the first of its two problems.
+
+  The owner approved fixing all three, with Claude making the changes, and closing F1.1 with the gates plus Claude's own check instead of a sixth review pass.
+
+- **Round 9: fixes from review 5.** The tests were written first: 5 failed against `330ba53`.
+
+  | ID | The loader shall… | Review 5 item |
+  |---|---|---|
+  | REQ-EP-310 (extended) | report a YAML tag that needs a mapping but got something else (`!!set [a]`, `!!map x`) as `line N: expected a mapping node, but found …`, and still catch duplicates inside a `!!set` | 1 |
+  | REQ-EP-310 (test changed) | check only the `bad YAML value: ` prefix, not Python's own wording after it | 2 |
+  | REQ-EP-112 (extended) | report every answer-range problem at once (backwards *and* not whole) | 3 |
+  | REQ-EP-315 (new) | for any text in `pack.yaml`, return an ExamPack or raise PackError; nothing else escapes. Proved by a generated test: every YAML tag on 14 value shapes (238 inputs), plus 300 seeded random edits of each of the 3 fixtures (1,138 inputs in all) | 1 |
+
+  - Changes:
+    - `construct_mapping` hands any node that isn't a mapping to PyYAML;
+    - `AnswerConstraints` collects its problems and joins them with `"; "`;
+    - the loader splits our own `"; "`-joined messages at any field path, not only the top level.
+  - The new generated test found more than the reviewer did: `!!map x`, and random edits of all three fixtures, crashed the same way. Against `330ba53` it finds 16 crashes (14 in the tag table, 2 in the random edits). It takes about 13 s.
+
+  Proved by (2026-12-12):
+  - **91 passed**;
+  - ruff, ruff format and strict mypy (`packages/core/exam_pack` and the test file) are clean;
+  - the repo code is identical to the scratch prototype.
+
+- **Retrospective: why F1.1 needed 5 reviews and 9 rounds, and what changes (owner's direction, 2026-12-12).** The five reviews found 34 problems. Each review sampled the code in a different way, and each round fixed the *examples* it was given instead of the *category* behind them. Example: review 2 found 3 kinds of PyYAML error; Round 6 caught exactly those 4 exception types; review 4 found 2 more; review 5 found `!!set`. These are the reasons:
+  1. **No low-level design before code.** Round 1 started from the TDD example. Nobody listed, for each input, everything that could go wrong.
+  2. **Downstream needs came late.** F1.3 stores packs as JSON and workers pickle them. That was only discovered in review 2, which broke two types Claude had designed in Round 5 (`MappingProxyType` and `Number`).
+  3. **Tests were hand-picked,** so they only proved what someone had already thought of. The one generated test, added in Round 9, beat five hand reviews at this.
+  4. **Reviews had no checklist and came after the code,** which is when each fix is most expensive, and each fix opened new places for bugs. Review 5's finding was in code Claude wrote in Round 5.
+
+  **Process from F1.2 on**, set out in [`docs/lld/TEMPLATE.md`](lld/TEMPLATE.md):
+  1. The LLD is written first: where the feature sits in the HLD and who uses its output; components with one job each; every field with its type and limits; a failure-mode catalogue that runs 8 fixed categories (A–H) over every input boundary; the error contract; and the test plan, including generated tests.
+  2. One design review of the LLD against the checklist, then owner approval, then code.
+  3. After the code: one full review against the same checklist, with generated tests, and every finding fixed in **one** round, then validation and a report. **Target: at most one fix round per feature.**
+  4. **Learning loop:** a finding that fits no category adds a new category to the template.
+
+  **Evidence:**
+  - All 34 F1.1 findings fit the 8 categories. The template lists each finding's ID against its category, so the checklist, applied before coding, would have raised every one.
+  - REQ-EP-315 permanently guards the category that produced the most findings (A, 8 of 34).
+  - Each feature's log entry from now on records findings caught in design versus after code, and the number of fix rounds, so the claim can be checked feature by feature, starting with F1.2.
+
 ---
 
 ## Glossary

@@ -180,10 +180,13 @@ class AnswerConstraints(_Model):
         if self.range is None:
             return self
         low, high = self.range
+        problems = []
         if low > high:
-            raise ValueError(f"range: min {low} is greater than max {high}")
+            problems.append(f"range: min {low} is greater than max {high}")
         if self.integer_only and (low % 1 or high % 1):
-            raise ValueError("range: bounds must be whole numbers when integer_only is true")
+            problems.append("range: bounds must be whole numbers when integer_only is true")
+        if problems:
+            raise ValueError("; ".join(problems))
         return self
 
 

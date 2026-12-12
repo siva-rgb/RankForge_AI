@@ -44,6 +44,8 @@ class _UniqueKeyLoader(yaml.SafeLoader):
     replace the first."""
 
     def construct_mapping(self, node: MappingNode, deep: bool = False) -> dict[Hashable, Any]:
+        if not isinstance(node, MappingNode):  # e.g. "!!set [a]": PyYAML reports "expected a
+            return super().construct_mapping(node, deep=deep)  # mapping node" (REQ-EP-310)
         first_line: dict[Hashable, int] = {}
         for key_node, _value_node in node.value:
             if key_node.tag == MERGE_TAG:  # "<<: *anchor" copies keys in (REQ-EP-312); an own
@@ -137,9 +139,8 @@ def load_pack(path: str | Path) -> ExamPack:
         problems: list[str] = []
         for err in e.errors():
             field = _field_path(err["loc"])
-            msg = err["msg"].removeprefix("Value error, ")
-            if field:
-                problems.append(f"{field}: {msg}")
-            else:
-                problems.extend(msg.split("; "))
+            msg = err["msg"]
+            ours = msg.startswith("Value error, ")  # raised by our validators, "; "-joined
+            parts = msg.removeprefix("Value error, ").split("; ") if ours else [msg]
+            problems.extend(f"{field}: {part}" if field else part for part in parts)
         raise PackError(shown, problems) from e

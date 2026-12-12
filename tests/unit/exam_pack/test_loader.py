@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 import pickle
+import random
 import sys
 import threading
 from collections.abc import Callable
@@ -635,17 +636,14 @@ def test_req_ep_310_a_bug_in_our_code_is_not_called_bad_yaml(
 
 # ---- Round 8: fixes from review pass 4 (REQ-EP-112, 113, 310 extended) -------------------------
 @pytest.mark.parametrize(
-    ("content", "expected"),
-    [
-        ('code: !!int ""\n', "bad YAML value: string index out of range"),
-        ("code: 1" + ":0" * 200 + ".5\n", "bad YAML value: int too large to convert to float"),
-    ],
+    "content",
+    ['code: !!int ""\n', "code: 1" + ":0" * 200 + ".5\n"],
     ids=["empty-int", "huge-base60-float"],
 )
-def test_req_ep_310_any_error_inside_pyyaml_is_a_pack_error(
-    tmp_path: Path, content: str, expected: str
-) -> None:
-    assert problems(write_raw(tmp_path, content)) == [expected]
+def test_req_ep_310_any_error_inside_pyyaml_is_a_pack_error(tmp_path: Path, content: str) -> None:
+    # The text after the prefix is Python's own wording and may change between versions.
+    [problem] = problems(write_raw(tmp_path, content))
+    assert problem.startswith("bad YAML value: ")
 
 
 @pytest.mark.parametrize(
@@ -682,3 +680,102 @@ def test_req_ep_112_integer_only_needs_whole_bounds(tmp_path: Path) -> None:
     data = jee()
     set_range(data, False)  # decimal answers allowed: 9999.5 is fine
     assert load_pack(write(tmp_path, data)).code == "JEE_MAIN"
+
+
+# ---- Round 9: fixes from review pass 5 (REQ-EP-112, 310 extended, 315) -------------------------
+@pytest.mark.parametrize(
+    ("content", "found"),
+    [
+        ("code: !!set [a]\n", "sequence"),
+        ("code: !!set 0x\n", "scalar"),
+        ("code: !!set\n  - x\n", "sequence"),
+    ],
+    ids=["flow-sequence", "scalar", "block-sequence"],
+)
+def test_req_ep_310_set_tag_on_a_non_mapping_is_a_pack_error(
+    tmp_path: Path, content: str, found: str
+) -> None:
+    assert problems(write_raw(tmp_path, content)) == [
+        f"line 1: expected a mapping node, but found {found}"
+    ]
+
+
+def test_req_ep_304_duplicate_inside_a_set_is_still_caught(tmp_path: Path) -> None:
+    [problem] = problems(write_raw(tmp_path, "code: !!set {a, b, a}\n"))
+    assert problem == "line 1: duplicate key 'a' (first on line 1)"
+
+
+def test_req_ep_112_backwards_and_not_whole_reports_both(tmp_path: Path) -> None:
+    def change(d: dict[str, Any]) -> None:
+        d["generation_profiles"][0]["answer_constraints"] = {
+            "integer_only": True,
+            "range": [5.5, 1],
+        }
+
+    where = "generation_profiles[0].answer_constraints"
+    assert problems_of(tmp_path, change) == [
+        f"{where}: range: min 5.5 is greater than max 1",
+        f"{where}: range: bounds must be whole numbers when integer_only is true",
+    ]
+
+
+# REQ-EP-315: whatever text is in pack.yaml, load_pack returns an ExamPack or raises PackError;
+# no other exception escapes. Inputs are generated, not hand-picked: every YAML tag on every
+# value shape, plus seeded random edits of the three real fixtures.
+YAML_TAGS = [
+    "!!str", "!!int", "!!float", "!!bool", "!!null", "!!binary", "!!timestamp",
+    "!!seq", "!!map", "!!set", "!!omap", "!!pairs", "!!merge", "!!value", "!!yaml",
+    "!!python/object", "!custom",
+]  # fmt: skip
+VALUE_SHAPES = ["", " x", " 0x", " 1:2:3.5", " []", " [a]", " {}", " {a}", " {a: 1}",
+                "\n  - x", "\n  a: 1", ' ""', " ~", " -1e999"]  # fmt: skip
+EDIT_PIECES = [":", "-", "[", "]", "{", "}", "!", "&a ", "*a", "#", "|", ">", "'", '"', "%",
+               "@", "`", ",", "?", "\t", "\n", "  ", "<<: *a\n", "\\", "\x00", "\ufeff",
+               *(tag + " " for tag in YAML_TAGS)]  # fmt: skip
+FUZZ_CASES_PER_FIXTURE = 300
+
+
+def _random_edit(rng: random.Random, text: str) -> str:
+    for _ in range(rng.randint(1, 4)):
+        at = rng.randrange(len(text) + 1)
+        kind = rng.randrange(4)
+        if kind == 0:  # insert a YAML-significant piece
+            text = text[:at] + rng.choice(EDIT_PIECES) + text[at:]
+        elif kind == 1:  # delete a few characters
+            text = text[:at] + text[at + rng.randint(1, 5) :]
+        elif kind == 2:  # duplicate or drop a line
+            lines = text.split("\n")
+            i = rng.randrange(len(lines))
+            lines[i : i + 1] = [lines[i]] * rng.randint(0, 2)
+            text = "\n".join(lines)
+        else:  # cut the file short
+            text = text[:at]
+    return text
+
+
+def _generated_inputs() -> list[str]:
+    inputs = [f"code: {tag}{shape}\n" for tag in YAML_TAGS for shape in VALUE_SHAPES]
+    for fixture in ALL_FIXTURES:
+        base = (FIXTURES / fixture / "pack.yaml").read_text(encoding="utf-8")
+        rng = random.Random(f"REQ-EP-315/{fixture}")  # noqa: S311 - fixed seed, not security
+        inputs += [_random_edit(rng, base) for _ in range(FUZZ_CASES_PER_FIXTURE)]
+    return inputs
+
+
+def test_req_ep_315_no_input_escapes_as_anything_but_a_pack_error(tmp_path: Path) -> None:
+    inputs = _generated_inputs()
+    assert len(inputs) == len(YAML_TAGS) * len(VALUE_SHAPES) + 3 * FUZZ_CASES_PER_FIXTURE
+    escaped: list[str] = []
+    outcomes = {"loaded": 0, "PackError": 0}
+    for content in inputs:
+        file = write_raw(tmp_path, content)
+        try:
+            load_pack(file)
+            outcomes["loaded"] += 1
+        except PackError as e:
+            assert e.problems, f"PackError with no problems for {content[:80]!r}"
+            outcomes["PackError"] += 1
+        except Exception as e:  # noqa: BLE001 - the point of the test is to catch anything
+            escaped.append(f"{type(e).__name__}: {e} <- {content[:80]!r}")
+    assert escaped == [], f"{len(escaped)} inputs escaped:\n" + "\n".join(escaped[:20])
+    assert outcomes["loaded"] > 0 and outcomes["PackError"] > 0  # both paths were exercised
