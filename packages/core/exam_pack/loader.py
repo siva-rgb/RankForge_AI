@@ -66,7 +66,10 @@ class _UniqueKeyLoader(yaml.SafeLoader):
 
 def _raised_by_yaml(error: BaseException) -> bool:
     """True when the error came from inside PyYAML building a value (a date, an !!int ...),
-    not from our code: the last Python frame of its traceback is in the yaml package."""
+    not from our code: the last Python frame of its traceback is in the yaml package.
+    Limit: if our own code ever passed a wrong argument INTO PyYAML, the error would be raised
+    inside yaml too and be reported as a bad YAML value (it is still a PackError, with the
+    original error kept as __cause__)."""
     tb = error.__traceback__
     if tb is None:
         return False
@@ -108,10 +111,6 @@ def load_pack(path: str | Path) -> ExamPack:
 
     try:
         data = yaml.load(text, Loader=_UniqueKeyLoader)  # noqa: S506 (a SafeLoader subclass)
-        if not isinstance(data, dict):
-            kind = type(data).__name__
-            raise PackError(shown, [f"must be a YAML mapping of key: value pairs, got {kind}"])
-
     except yaml.MarkedYAMLError as e:
         mark = e.problem_mark
         problem = f"line {mark.line + 1}: {e.problem}" if mark else str(e.problem)
@@ -121,11 +120,15 @@ def load_pack(path: str | Path) -> ExamPack:
         raise PackError(shown, [f"line {line}: {str(e).splitlines()[0]}"]) from e
     except RecursionError as e:
         raise PackError(shown, ["nested too deeply"]) from e
-    except (ValueError, TypeError, KeyError, AttributeError) as e:
+    except Exception as e:  # PyYAML raises plain errors for some values: 2024-02-30, !!int ""
         if not _raised_by_yaml(e):  # a bug in our own code: let it show as one (REQ-EP-310)
             raise
-        what = f"unknown value {e.args[0]!r}" if isinstance(e, KeyError) else str(e)
-        raise PackError(shown, [f"bad YAML value: {what}"]) from e  # e.g. the date 2024-02-30
+        is_key = isinstance(e, KeyError) and e.args
+        what = f"unknown value {e.args[0]!r}" if is_key else str(e)
+        raise PackError(shown, [f"bad YAML value: {what}"]) from e
+    if not isinstance(data, dict):
+        kind = type(data).__name__
+        raise PackError(shown, [f"must be a YAML mapping of key: value pairs, got {kind}"])
 
     try:
         return ExamPack.model_validate(data)

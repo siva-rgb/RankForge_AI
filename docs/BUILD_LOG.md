@@ -1264,6 +1264,40 @@ Next code task: **F1.1** (Exam Pack schema and loader). C-SME-PHY, owner paperwo
   - ruff, ruff format and strict mypy (`packages`, `apps/api` and the test file) are clean;
   - the repo code is identical to the scratch prototype.
 
+- **Independent review 4 (2026-12-12, at `2fbcfdc`, gates passed). The reviewer's verdict: approve once item 1 is fixed.** All 5 Round 7 fixes held up:
+  - every real JEE, NEET and RRB answer range fits;
+  - about 20 kinds of bad YAML give a PackError, while bugs in our own code are re-raised;
+  - copy, pickle (protocols 0–5) and JSON keep every map equal and read-only.
+
+  Findings:
+  1. **Should-fix, older than Round 7:** `!!int ""` raised a bare `IndexError`, and a huge base-60 float raised `OverflowError`, because the `except` listed only 4 error types.
+  2. If our code ever passed a wrong argument *into* PyYAML, the error would be called "bad YAML value". That's a limit of checking where an error was raised.
+  3. The seal can be undone through the private `_sealed` slot.
+  4. Older than Round 7: `integer_only: true` with a decimal range loaded.
+  5. The range test didn't cover just past the limit (`1_000_000_000`) or 4 decimal places.
+
+  The owner approved fixing 1, 2, 4 and 5 and leaving 3, which is deliberate tampering, the same as calling `dict` methods directly, and asked Claude to make all the changes.
+
+- **Round 8: fixes from review 4.** The tests were written first. The 3 for items 1 and 4 failed against `2fbcfdc`; the 3 boundary tests for item 5 passed already, pinning behaviour that was already correct.
+
+  | ID | The loader shall… | Review 4 item |
+  |---|---|---|
+  | REQ-EP-310 (extended) | turn any error raised inside PyYAML into a PackError (`bad YAML value: …`), e.g. `!!int ""` or a huge base-60 float, and re-raise errors from our own code | 1, 2 |
+  | REQ-EP-113 (extended) | reject answer bounds just past the limit with the specific reason: more than 9 digits before the point, more than 3 decimals, or more than 12 digits | 5 |
+  | REQ-EP-112 (extended) | require whole-number range bounds when `integer_only` is true (decimals are fine when it is false) | 4 |
+
+  - Changes:
+    - the value-error `except` now catches `Exception`, guarded by `_raised_by_yaml()`;
+    - the not-a-mapping check moved out of the `try`, so the broad `except` never sees our own PackError;
+    - the `_raised_by_yaml()` docstring states its limit;
+    - `AnswerConstraints` checks whole-number bounds when `integer_only` is set.
+  - The new check correctly rejected one Round 7 test, which had put a decimal bound into JEE's `integer_only` profile. That test now sets a range without `integer_only`.
+
+  Proved by (2026-12-12):
+  - **85 passed**;
+  - ruff, ruff format and strict mypy (`packages`, `apps/api` and the test file) are clean;
+  - the repo code is identical to the scratch prototype.
+
 ---
 
 ## Glossary

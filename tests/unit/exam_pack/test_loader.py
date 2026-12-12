@@ -607,7 +607,7 @@ def test_req_ep_112_no_blank_stage_name(tmp_path: Path) -> None:
 
 def test_req_ep_113_answer_range_survives_json_or_is_refused(tmp_path: Path) -> None:
     def set_range(d: dict[str, Any], high: object) -> None:
-        d["generation_profiles"][0]["answer_constraints"]["range"] = [0, high]
+        d["generation_profiles"][0]["answer_constraints"] = {"range": [0, high]}  # decimals ok
 
     data = jee()
     set_range(data, 999_999_999.999)  # the largest allowed: 9 digits, 3 decimals
@@ -631,3 +631,54 @@ def test_req_ep_310_a_bug_in_our_code_is_not_called_bad_yaml(
     monkeypatch.setattr(loader._UniqueKeyLoader, "construct_mapping", broken)
     with pytest.raises(AttributeError, match="a typo in our own code"):
         load_pack(write_raw(tmp_path, "code: JEE_MAIN\n"))
+
+
+# ---- Round 8: fixes from review pass 4 (REQ-EP-112, 113, 310 extended) -------------------------
+@pytest.mark.parametrize(
+    ("content", "expected"),
+    [
+        ('code: !!int ""\n', "bad YAML value: string index out of range"),
+        ("code: 1" + ":0" * 200 + ".5\n", "bad YAML value: int too large to convert to float"),
+    ],
+    ids=["empty-int", "huge-base60-float"],
+)
+def test_req_ep_310_any_error_inside_pyyaml_is_a_pack_error(
+    tmp_path: Path, content: str, expected: str
+) -> None:
+    assert problems(write_raw(tmp_path, content)) == [expected]
+
+
+@pytest.mark.parametrize(
+    ("high", "reason"),
+    [
+        (1_000_000_000, "no more than 9 digits before the decimal point"),
+        (0.0005, "no more than 3 decimal places"),
+        (9_007_199_254_740_993, "no more than 12 digits in total"),
+    ],
+    ids=["just-past-the-limit", "four-decimals", "huge"],
+)
+def test_req_ep_113_range_bounds_past_the_limit_are_refused(
+    tmp_path: Path, high: object, reason: str
+) -> None:
+    def change(d: dict[str, Any]) -> None:
+        d["generation_profiles"][0]["answer_constraints"] = {"range": [0, high]}
+
+    assert problems_of(tmp_path, change) == [
+        f"generation_profiles[0].answer_constraints.range[1]: Decimal input should have {reason}"
+    ]
+
+
+def test_req_ep_112_integer_only_needs_whole_bounds(tmp_path: Path) -> None:
+    def set_range(d: dict[str, Any], integer_only: bool) -> None:
+        d["generation_profiles"][0]["answer_constraints"] = {
+            "integer_only": integer_only,
+            "range": [0, 9999.5],
+        }
+
+    assert problems_of(tmp_path, lambda d: set_range(d, True)) == [
+        "generation_profiles[0].answer_constraints: "
+        "range: bounds must be whole numbers when integer_only is true"
+    ]
+    data = jee()
+    set_range(data, False)  # decimal answers allowed: 9999.5 is fine
+    assert load_pack(write(tmp_path, data)).code == "JEE_MAIN"

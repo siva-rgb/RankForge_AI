@@ -177,8 +177,13 @@ class AnswerConstraints(_Model):
 
     @model_validator(mode="after")
     def _min_le_max(self) -> AnswerConstraints:
-        if self.range is not None and self.range[0] > self.range[1]:
-            raise ValueError(f"range: min {self.range[0]} is greater than max {self.range[1]}")
+        if self.range is None:
+            return self
+        low, high = self.range
+        if low > high:
+            raise ValueError(f"range: min {low} is greater than max {high}")
+        if self.integer_only and (low % 1 or high % 1):
+            raise ValueError("range: bounds must be whole numbers when integer_only is true")
         return self
 
 
