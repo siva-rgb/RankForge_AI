@@ -114,10 +114,10 @@
 
 ### F1.1 — Exam Pack Pydantic schema + loader for the full pack.yaml (stages, patterns, decimal scoring, answer formats, languages/display, player_skin, pricing, generation_profiles, quality_rubric, grounding_policy, remediation, freshness, pyq_practice, subject_family_refs); errors name file and field
 
-- state/risk: active / medium
+- state/risk: done / medium
 - requirements: FR-1
 - scope: packages/core/exam_pack/, tests/unit/exam_pack/test_loader.py, tests/unit/exam_pack/fixtures/
-- gates: unit: uv run pytest -q -p no:cacheprovider tests/unit/exam_pack, clean-tree: bash scripts/doctor.sh --clean-tree, independent-review: pending
+- gates: unit: uv run pytest -q -p no:cacheprovider tests/unit/exam_pack, clean-tree: bash scripts/doctor.sh --clean-tree, independent-review: pass
 - next: Run the task pre-flight.
 
 ### F1.2 — Plugin registry + interfaces (QuestionTypePlugin, Verifier, DistractorStrategy, PredictionPlugin, LearnerModel, Selector); unknown codes fail at pack load; shared contract tests; MCQ_SINGLE and NUMERICAL_VALUE plugins

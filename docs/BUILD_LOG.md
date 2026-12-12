@@ -1342,6 +1342,21 @@ Next code task: **F1.1** (Exam Pack schema and loader). C-SME-PHY, owner paperwo
   - REQ-EP-315 permanently guards the category that produced the most findings (A, 8 of 34).
   - Each feature's log entry from now on records findings caught in design versus after code, and the number of fix rounds, so the claim can be checked feature by feature, starting with F1.2.
 
+- **F1.1 complete (2026-12-12, at `d1c05e6`).**
+  - The `unit` gate passed (91 tests) and so did `clean-tree`.
+  - The owner approved the `independent-review` gate.
+  - Genesis `task complete` recorded it.
+  - Totals: 9 rounds, 5 independent reviews and 34 findings. The owner decided on each finding: it was either fixed or moved to the backlog listed below.
+  - Backlog carried forward:
+    - other likely mistakes to reject: duplicate profile matches, a subject in two sections, a type twice in one section;
+    - more readable error paths for union fields, dict keys and the freshness map;
+    - YAML error context, e.g. "found duplicate anchor";
+    - odd-path messages: a `pack.yaml` that is a folder passed directly, and a symlink loop;
+    - test gaps: tests 201 and 207 each make more than one change, and nothing yet for a BOM, tabs or a mark of 1000;
+    - CI running the unit tests.
+  - Accepted risk: deliberate tampering through `_sealed` or `dict` methods.
+  - Next: F1.2 starts with `docs/lld/F1.2.md`, under the new process. No code until the owner approves the LLD.
+
 ---
 
 ## Glossary

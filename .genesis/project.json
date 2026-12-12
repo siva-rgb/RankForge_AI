@@ -9,7 +9,7 @@
     "non_goals": [],
     "trust_boundary": "local repository",
     "created_at": "2026-11-27T14:12:16.638Z",
-    "updated_at": "2026-12-12T11:00:31.549Z"
+    "updated_at": "2026-12-12T12:36:40.556Z"
   },
   "policy": {
     "ponytail": "full",
@@ -1338,7 +1338,7 @@
     {
       "id": "F1.1",
       "outcome": "Exam Pack Pydantic schema + loader for the full pack.yaml (stages, patterns, decimal scoring, answer formats, languages/display, player_skin, pricing, generation_profiles, quality_rubric, grounding_policy, remediation, freshness, pyq_practice, subject_family_refs); errors name file and field",
-      "state": "active",
+      "state": "done",
       "risk": "medium",
       "owner": null,
       "scope": [
@@ -1360,9 +1360,9 @@
           "status": "pass",
           "evidence": {
             "path": ".genesis/evidence/F1.1-unit.json",
-            "source_hash": "abcb3d29b21233b2f9f40e70d393e4555727ca0dad526281e16f001f1493c9b6",
-            "hash": "c8bd43770f57b0015598dcc9525a4541b053ac9f114855c1df235e203183fd11",
-            "observed_at": "2026-12-12T11:00:30.856Z"
+            "source_hash": "31e6e1fef1fe8d1b3afb6734182221f945ea025dd985e88570b784082a122fab",
+            "hash": "db90661d11abf208fb858b5a8afebbe50a6985657dd3287a2b640e88ad1aa5af",
+            "observed_at": "2026-12-12T12:30:34.268Z"
           }
         },
         {
@@ -1372,17 +1372,22 @@
           "status": "pass",
           "evidence": {
             "path": ".genesis/evidence/F1.1-clean-tree.json",
-            "source_hash": "abcb3d29b21233b2f9f40e70d393e4555727ca0dad526281e16f001f1493c9b6",
-            "hash": "5b1444e32449ba8e369b85bc8b30b7dc35e9afd88714736d09fe8a820146e565",
-            "observed_at": "2026-12-12T11:00:31.356Z"
+            "source_hash": "31e6e1fef1fe8d1b3afb6734182221f945ea025dd985e88570b784082a122fab",
+            "hash": "3882d71f2d2f85995cd9d9fa905fc30e1e828cedad0ccf61896d6c3488a104c4",
+            "observed_at": "2026-12-12T12:30:34.633Z"
           }
         },
         {
           "id": "independent-review",
           "command": "",
           "mandatory": true,
-          "status": "pending",
-          "evidence": null
+          "status": "pass",
+          "evidence": {
+            "human": "siva-rgb",
+            "reason": "Five independent review passes (34 findings, all fixed or backlogged with owner decision); round 9 fixes verified by gates at c068da5 and Claude's check; REQ-EP-315 generated test guards against crash regressions",
+            "source_hash": "31e6e1fef1fe8d1b3afb6734182221f945ea025dd985e88570b784082a122fab",
+            "observed_at": "2026-12-12T12:35:57.373Z"
+          }
         }
       ],
       "next_action": "Run the task pre-flight.",
@@ -1391,7 +1396,7 @@
       "failures": [],
       "limitations": [],
       "created_at": "2026-11-27T18:18:09.974Z",
-      "updated_at": "2026-12-12T11:00:31.549Z"
+      "updated_at": "2026-12-12T12:36:40.555Z"
     },
     {
       "id": "F1.2",
@@ -2895,6 +2900,15 @@
       "task": "F0.9",
       "human": "siva-rgb",
       "reason": "Reviewed F0.9 findings 1-11 + nits; all fixes applied, verified, gates passed at d1facb0",
+      "revision": null
+    },
+    {
+      "id": "6f8ea51c-1bfe-41af-9b3e-d51f652a5c6b",
+      "at": "2026-12-12T12:35:57.373Z",
+      "action": "approve",
+      "task": "F1.1",
+      "human": "siva-rgb",
+      "reason": "Five independent review passes (34 findings, all fixed or backlogged with owner decision); round 9 fixes verified by gates at c068da5 and Claude's check; REQ-EP-315 generated test guards against crash regressions",
       "revision": null
     }
   ],
