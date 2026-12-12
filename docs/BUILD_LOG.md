@@ -1117,6 +1117,42 @@ Next code task: **F1.1** (Exam Pack schema and loader). C-SME-PHY, owner paperwo
     - `wrong: 1.0`, reported at its field path;
     - two Round 2 faults, reported as 2 lines.
 
+- **Round 4: tests and fixtures (`tests/unit/exam_pack/`).** The owner decided on 2026-12-12 that from here on, Claude writes the test files and fixtures and the owner inspects them, while the owner keeps writing the development code. Round 1 came before requirements-first, so its rules were written up as requirements here, so that every F1.1 rule has an ID and a test:
+
+  | ID | The schema shall… |
+  |---|---|
+  | REQ-EP-101 | reject an unknown or misspelt key |
+  | REQ-EP-102 | make a loaded pack read-only |
+  | REQ-EP-103 | keep marks as exact Decimals with at most 3 decimal places (`-0.333` stays exact; `-0.3333` is rejected) |
+  | REQ-EP-104 | require `correct > 0`, `wrong <= 0` and `tolerance >= 0` |
+  | REQ-EP-105 | require each section to have exactly one of `parts` and `count`, with `parts` not empty |
+  | REQ-EP-106 | require the pattern version as a string (an unquoted `2025` is rejected) |
+  | REQ-EP-107 | check the formats of exam, plugin and language codes |
+  | REQ-EP-108 | accept both section shapes and packs with several stages |
+  | REQ-EP-109 | reject a difficulty level whose minimum solve time is above its maximum |
+
+  The tests themselves shall:
+  - **(REQ-EP-401)** cover every REQ-EP ID, with tests named `test_req_ep_<id>_…`;
+  - **(402)** make each broken pack from the JEE fixture with exactly one change;
+  - **(403)** compare whole problem lists, so an unexpected extra problem also fails;
+  - **(404)** cover a NEET-shaped pack (`count` sections, bilingual en+hi) and an RRB-shaped pack (two stages sharing version `"2025"`, `-0.333`, per-subject freshness). Both fixtures are labelled as illustrative shapes, not real packs.
+  - Helpers:
+    - `jee()` gives an editable copy of the JEE pack;
+    - `pattern()` gives its first pattern;
+    - `write()` and `write_raw()` save a pack;
+    - `problems()` expects a `PackError` and returns its problems;
+    - `problems_of()` makes one change to a JEE copy and returns the problems.
+
+  Proved by (2026-12-12):
+  - `uv run pytest -q -p no:cacheprovider tests/unit/exam_pack` gives **37 passed** in about 1.5 s;
+  - ruff, ruff format and strict mypy are clean on the test file;
+  - each of 4 deliberate breaks in the loader made the matching tests fail:
+    - a changed "file not found" message;
+    - line numbers counted from 0;
+    - the `Value error, ` prefix left on;
+    - plain `SafeLoader`, which lets duplicate keys through.
+  - **Open, for the independent review:** CI (`ci.yml`) runs only `tests/smoke`, so these unit tests run through the F1.1 `unit` gate but not on GitHub. Changing that is outside F1.1's scope.
+
 ---
 
 ## Glossary
