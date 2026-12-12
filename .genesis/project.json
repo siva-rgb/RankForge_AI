@@ -9,7 +9,7 @@
     "non_goals": [],
     "trust_boundary": "local repository",
     "created_at": "2026-11-27T14:12:16.638Z",
-    "updated_at": "2026-12-12T10:11:13.752Z"
+    "updated_at": "2026-12-12T10:34:21.558Z"
   },
   "policy": {
     "ponytail": "full",
@@ -1360,9 +1360,9 @@
           "status": "pass",
           "evidence": {
             "path": ".genesis/evidence/F1.1-unit.json",
-            "source_hash": "13a0a67b78ace337a339275295612493a51d78a145521e63295fd84461868f5d",
-            "hash": "0a8a52b52a6a3cebcc0bb4d85f36d67dba62e29e67ec046d4334edb1bebdd348",
-            "observed_at": "2026-12-12T10:11:13.293Z"
+            "source_hash": "d7b9f3de7ec37dea83fd823195999d92af55b152a6762efd6201e14e0f000d38",
+            "hash": "1a1694b166632ae05276c47d961e6f1392eb0bb225e00fed57d26c7379fa195e",
+            "observed_at": "2026-12-12T10:34:20.904Z"
           }
         },
         {
@@ -1372,9 +1372,9 @@
           "status": "pass",
           "evidence": {
             "path": ".genesis/evidence/F1.1-clean-tree.json",
-            "source_hash": "13a0a67b78ace337a339275295612493a51d78a145521e63295fd84461868f5d",
-            "hash": "d1f07d0e3168752628b8803fc45175384ab25ba35000921bbdc18897f3130813",
-            "observed_at": "2026-12-12T10:11:13.617Z"
+            "source_hash": "d7b9f3de7ec37dea83fd823195999d92af55b152a6762efd6201e14e0f000d38",
+            "hash": "31e745fe738d45f3ccea25b9f1df47a23332e86651d015f5da57ececb43115bb",
+            "observed_at": "2026-12-12T10:34:21.377Z"
           }
         },
         {
@@ -1391,7 +1391,7 @@
       "failures": [],
       "limitations": [],
       "created_at": "2026-11-27T18:18:09.974Z",
-      "updated_at": "2026-12-12T10:11:13.752Z"
+      "updated_at": "2026-12-12T10:34:21.558Z"
     },
     {
       "id": "F1.2",

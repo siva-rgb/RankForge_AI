@@ -61,6 +61,10 @@ loads back (REQ-EP-113); a 3-decimal mark like -0.333 comes back exact."""
 Marks = Annotated[Number, Field(max_digits=6, decimal_places=3)]
 """A mark value such as 4.0, -1.0 or -0.333 (fits Postgres NUMERIC(6,3), task F1.3)."""
 
+RangeBound = Annotated[Number, Field(max_digits=12, decimal_places=3)]
+"""An answer bound such as 9999 or -0.5: up to 999,999,999.999. JSON stores numbers as floats,
+which hold about 15 digits exactly, so anything longer would come back changed (REQ-EP-113)."""
+
 Count = Annotated[StrictInt, Field(gt=0)]
 """A positive whole number: question counts, minutes, days."""
 
@@ -89,6 +93,14 @@ class FrozenDict[K, V](dict[K, V]):
     """A dict that refuses changes (REQ-EP-110) but still copies and pickles (REQ-EP-113).
     A read-only view (MappingProxyType) can't be pickled, so it can't be used here."""
 
+    __slots__ = ("_sealed",)  # no other attributes can be added
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        if getattr(self, "_sealed", False):  # fd.__init__({...}) would refill a built map
+            self._refuse()
+        super().__init__(*args, **kwargs)
+        self._sealed = True
+
     def _refuse(self, *args: object, **kwargs: object) -> NoReturn:
         raise TypeError("a loaded Exam Pack is read-only")
 
@@ -102,7 +114,11 @@ class FrozenDict[K, V](dict[K, V]):
         return (type(self), (dict(self),))  # rebuild in one step, never item by item
 
 
-type FrozenMap[K, V] = Annotated[Mapping[K, V], AfterValidator(FrozenDict), PlainSerializer(dict)]
+def _freeze[K, V](value: Mapping[K, V]) -> FrozenDict[K, V]:
+    return FrozenDict(value)
+
+
+type FrozenMap[K, V] = Annotated[Mapping[K, V], AfterValidator(_freeze), PlainSerializer(dict)]
 """A read-only dict: assigning to it raises TypeError (REQ-EP-110)."""
 
 type Frozen[T] = Annotated[Sequence[T], AfterValidator(tuple)]
@@ -157,7 +173,7 @@ class ProfileMatch(_Model):
 
 class AnswerConstraints(_Model):
     integer_only: StrictBool = False
-    range: tuple[Number, Number] | None = None  # [min, max] allowed answer (G-09)
+    range: tuple[RangeBound, RangeBound] | None = None  # [min, max] allowed answer (G-09)
 
     @model_validator(mode="after")
     def _min_le_max(self) -> AnswerConstraints:
@@ -232,7 +248,7 @@ class Pattern(_Model):
 
 class Stage(_Model):
     code: UpperCode
-    name: str | None = None
+    name: Text | None = None
     patterns: Annotated[Frozen[Pattern], Field(min_length=1)]
 
 

@@ -533,7 +533,7 @@ def test_req_ep_212_parts_only_pattern_needs_marks_only_for_used_types(tmp_path:
     [
         ("code: 2024-02-30\n", "bad YAML value: day is out of range for month"),
         ("code: !!int abc\n", "bad YAML value: invalid literal for int() with base 10: 'abc'"),
-        ("code: !!bool maybe\n", "bad YAML value: 'maybe'"),
+        ("code: !!bool maybe\n", "bad YAML value: unknown value 'maybe'"),
     ],
     ids=["date", "int-tag", "bool-tag"],
 )
@@ -565,3 +565,69 @@ def test_req_ep_314_windows_device_name_does_not_hang() -> None:
     worker.join(timeout=5)
     assert result, "load_pack('CON') hung (it tried to read the console)"
     assert isinstance(result[0], PackError) and result[0].problems == ["not a file"]
+
+
+# ---- Round 7: fixes from review pass 3 (REQ-EP-110, 112, 113, 310 extended) --------------------
+MAP_CHANGES: list[tuple[str, tuple[Any, ...]]] = [
+    ("__setitem__", ("X", "y")),
+    ("__delitem__", ("GA",)),
+    ("clear", ()),
+    ("pop", ("GA",)),
+    ("popitem", ()),
+    ("setdefault", ("X", "y")),
+    ("update", ({"X": "y"},)),
+    ("__ior__", ({"X": "y"},)),
+    ("__init__", ({"X": "y"},)),
+]
+
+
+@pytest.mark.parametrize(("method", "args"), MAP_CHANGES, ids=[m for m, _ in MAP_CHANGES])
+def test_req_ep_110_every_way_of_changing_a_map_is_refused(
+    method: str, args: tuple[Any, ...]
+) -> None:
+    rrb = load_pack(FIXTURES / "rrb_ntpc")
+    for loaded_map in (rrb.grounding_policy, rrb.freshness, copy.deepcopy(rrb).remediation):
+        assert not isinstance(loaded_map, str)
+        before = dict(loaded_map)
+        with pytest.raises(TypeError):
+            getattr(loaded_map, method)(*args)
+        assert dict(loaded_map) == before
+
+
+def test_req_ep_110_no_new_attributes_on_a_map() -> None:
+    pack = load_pack(FIXTURES / "jee_main")
+    with pytest.raises(AttributeError):
+        pack.grounding_policy.note = "x"  # type: ignore[attr-defined]
+
+
+def test_req_ep_112_no_blank_stage_name(tmp_path: Path) -> None:
+    got = problems_of(tmp_path, lambda d: d["stages"][0].update(name="   "))
+    assert got == ["stages[0].name: String should have at least 1 character"]
+
+
+def test_req_ep_113_answer_range_survives_json_or_is_refused(tmp_path: Path) -> None:
+    def set_range(d: dict[str, Any], high: object) -> None:
+        d["generation_profiles"][0]["answer_constraints"]["range"] = [0, high]
+
+    data = jee()
+    set_range(data, 999_999_999.999)  # the largest allowed: 9 digits, 3 decimals
+    pack = load_pack(write(tmp_path, data))
+    assert ExamPack.model_validate_json(pack.model_dump_json()) == pack
+    got = problems_of(tmp_path, lambda d: set_range(d, 9_007_199_254_740_993))
+    assert got == [
+        "generation_profiles[0].answer_constraints.range[1]: "
+        "Decimal input should have no more than 12 digits in total"
+    ]
+
+
+def test_req_ep_310_a_bug_in_our_code_is_not_called_bad_yaml(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from core.exam_pack import loader
+
+    def broken(self: object, node: object, deep: bool = False) -> object:
+        raise AttributeError("a typo in our own code")
+
+    monkeypatch.setattr(loader._UniqueKeyLoader, "construct_mapping", broken)
+    with pytest.raises(AttributeError, match="a typo in our own code"):
+        load_pack(write_raw(tmp_path, "code: JEE_MAIN\n"))

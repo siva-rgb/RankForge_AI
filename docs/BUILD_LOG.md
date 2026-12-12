@@ -1226,6 +1226,44 @@ Next code task: **F1.1** (Exam Pack schema and loader). C-SME-PHY, owner paperwo
   - all 6 ways of changing a loaded map are refused;
   - the prototype in scratch and the repo code are identical.
 
+- **Independent review 3 (2026-12-12, at `7a99652`, gates passed):** no blockers, 1 should-fix item and 5 nits, all reproduced, and Claude re-ran the should-fix item. All 7 Round 6 fixes held up. The checks included:
+  - pickle at every protocol (0–5);
+  - copies stay read-only;
+  - every 7th 3-decimal mark from −999.999 to 999.999 (about 286,000 values) survives JSON exactly;
+  - 8 Windows device names give `not a file` without hanging;
+  - against the old code, the `CON` test fails after 5 s.
+
+  Findings:
+  1. **Should-fix:** `answer_constraints.range` had no digit limit, so a huge bound changed in JSON (`…993` came back as `…992`), and a 400-digit one was written as `null` and couldn't be loaded back.
+  2. The catch-all for bad YAML values would also report a bug in our own loader as "bad YAML value", and some messages were unclear.
+  3. `FrozenDict` could be refilled through `fd.__init__({...})`, and attributes could be added to it.
+  4. The read-only test covered 3 of the changing methods, while the Round 6 log claimed all 6 were proven. That claim rested on a manual check, not a test.
+  5. A blank stage `name` loaded.
+  6. Odd paths gave odd messages: a `pack.yaml` that is a folder, passed directly; a symlink loop.
+
+  The owner approved fixing 1–5 now (6 goes to the backlog) and asked Claude to make all the changes.
+
+- **Round 7: fixes from review 3.** The tests were written first: 6 failed against `7a99652`, one per fix.
+
+  | ID | The loader shall… | Review 3 item |
+  |---|---|---|
+  | REQ-EP-110 (extended) | refuse all 9 ways of changing a loaded map (`[]=`, `del`, `clear`, `pop`, `popitem`, `setdefault`, `update`, `\|=`, `__init__`), on deep copies too, and refuse new attributes | 3, 4 |
+  | REQ-EP-112 (extended) | reject a blank stage `name` | 5 |
+  | REQ-EP-113 (extended) | limit answer-range bounds to 12 digits with 3 decimals (up to 999,999,999.999), so every allowed value survives JSON exactly and a longer one is rejected at load | 1 |
+  | REQ-EP-310 (extended) | report a value error as `bad YAML value` only when it came from inside PyYAML; an error from our own code is re-raised unchanged. A bad `!!bool` reads `unknown value 'maybe'`. | 2 |
+
+  - Changes:
+    - `FrozenDict` has `__slots__ = ("_sealed",)`, and its `__init__` refuses once the map is built. Pydantic builds it through `_freeze()`, because a class with its own `__init__` can't be used directly as a validator.
+    - A new type, `RangeBound`.
+    - `_raised_by_yaml()` checks that the error's last traceback frame is inside the `yaml` package.
+    - `Stage.name` is now `Text | None`.
+  - Deliberate tampering is still possible, e.g. calling `dict.__setitem__(fd, …)` directly. That is accepted, the same as `object.__setattr__` on a frozen Pydantic model: the aim is to stop accidental changes.
+
+  Proved by (2026-12-12):
+  - **79 passed**;
+  - ruff, ruff format and strict mypy (`packages`, `apps/api` and the test file) are clean;
+  - the repo code is identical to the scratch prototype.
+
 ---
 
 ## Glossary

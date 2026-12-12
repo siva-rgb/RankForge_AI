@@ -24,6 +24,7 @@ from core.exam_pack.schema import ExamPack
 
 PACK_FILE = "pack.yaml"
 MERGE_TAG = "tag:yaml.org,2002:merge"
+YAML_DIR = Path(yaml.__file__).resolve().parent
 
 
 class PackError(Exception):
@@ -61,6 +62,17 @@ class _UniqueKeyLoader(yaml.SafeLoader):
                 )
             first_line[key] = key_node.start_mark.line
         return super().construct_mapping(node, deep=deep)
+
+
+def _raised_by_yaml(error: BaseException) -> bool:
+    """True when the error came from inside PyYAML building a value (a date, an !!int ...),
+    not from our code: the last Python frame of its traceback is in the yaml package."""
+    tb = error.__traceback__
+    if tb is None:
+        return False
+    while tb.tb_next is not None:
+        tb = tb.tb_next
+    return Path(tb.tb_frame.f_code.co_filename).resolve().is_relative_to(YAML_DIR)
 
 
 def _field_path(loc: tuple[int | str, ...]) -> str:
@@ -109,8 +121,11 @@ def load_pack(path: str | Path) -> ExamPack:
         raise PackError(shown, [f"line {line}: {str(e).splitlines()[0]}"]) from e
     except RecursionError as e:
         raise PackError(shown, ["nested too deeply"]) from e
-    except (ValueError, TypeError, KeyError, AttributeError) as e:  # PyYAML building a value,
-        raise PackError(shown, [f"bad YAML value: {e}"]) from e  # e.g. the date 2024-02-30
+    except (ValueError, TypeError, KeyError, AttributeError) as e:
+        if not _raised_by_yaml(e):  # a bug in our own code: let it show as one (REQ-EP-310)
+            raise
+        what = f"unknown value {e.args[0]!r}" if isinstance(e, KeyError) else str(e)
+        raise PackError(shown, [f"bad YAML value: {what}"]) from e  # e.g. the date 2024-02-30
 
     try:
         return ExamPack.model_validate(data)

@@ -2,21 +2,21 @@
   "task": "F1.1",
   "gate": "unit",
   "command": "uv run pytest -q -p no:cacheprovider tests/unit/exam_pack",
-  "started_at": "2026-12-12T10:11:10.081Z",
-  "observed_at": "2026-12-12T10:11:13.293Z",
+  "started_at": "2026-12-12T10:34:16.498Z",
+  "observed_at": "2026-12-12T10:34:20.904Z",
   "exit_code": 0,
   "signal": null,
-  "stdout": "...................................................                      [100%]\r\n51 passed in 2.34s\r\n",
+  "stdout": "..................................................................       [100%]\r\n66 passed in 3.04s\r\n",
   "stderr": "",
   "revision": {
-    "commit": "dde67c22111863ed91962b21519fc7ab18655fd5",
-    "dirty": true
+    "commit": "7a996529e6b73afefd0ca46ed6147ceb19bf7263",
+    "dirty": false
   },
-  "source_hash": "13a0a67b78ace337a339275295612493a51d78a145521e63295fd84461868f5d",
+  "source_hash": "d7b9f3de7ec37dea83fd823195999d92af55b152a6762efd6201e14e0f000d38",
   "environment": {
     "node": "v26.13.1",
     "platform": "win32",
     "arch": "x64"
   },
-  "hash": "0a8a52b52a6a3cebcc0bb4d85f36d67dba62e29e67ec046d4334edb1bebdd348"
+  "hash": "1a1694b166632ae05276c47d961e6f1392eb0bb225e00fed57d26c7379fa195e"
 }
