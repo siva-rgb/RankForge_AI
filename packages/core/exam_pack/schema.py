@@ -13,10 +13,9 @@ Rules for every model here:
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from decimal import Decimal
-from types import MappingProxyType
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, NoReturn, Self
 
 from pydantic import (
     AfterValidator,
@@ -54,8 +53,10 @@ def _number(value: Any) -> Any:
     return value
 
 
-Number = Annotated[Decimal, BeforeValidator(_number)]
-"""Any number written as a number (never as text or true/false), kept as an exact Decimal."""
+Number = Annotated[Decimal, BeforeValidator(_number), PlainSerializer(float, when_used="json")]
+"""Any number written as a number (never as text or true/false), kept as an exact Decimal.
+In JSON it is written as a number too (Pydantic would write "4.0"), so a pack saved as JSON
+loads back (REQ-EP-113); a 3-decimal mark like -0.333 comes back exact."""
 
 Marks = Annotated[Number, Field(max_digits=6, decimal_places=3)]
 """A mark value such as 4.0, -1.0 or -0.333 (fits Postgres NUMERIC(6,3), task F1.3)."""
@@ -72,17 +73,37 @@ def _low_le_high(text: str) -> str:
 
 
 RangeText = Annotated[
-    str, StringConstraints(pattern=r"^\d+(-\d+|\+)?$"), AfterValidator(_low_le_high)
+    str, StringConstraints(pattern=r"^\d+(-\d+|\+)$"), AfterValidator(_low_le_high)
 ]
-"""A small range as text: "1-2", "1+" (one or more). A single number is written as an int."""
+"""A small range as text: "1-2", "1+" (one or more). A single number is written as an int,
+not as text: traps: 3, never traps: "3" (REQ-EP-112)."""
+
+Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+"""Text that must not be empty or only spaces: names, versions."""
 
 Small = Annotated[StrictInt, Field(ge=0)] | RangeText
 """A small count (0 or more) or a range: concepts, steps, traps."""
 
-type FrozenMap[K, V] = Annotated[
-    Mapping[K, V], AfterValidator(MappingProxyType), PlainSerializer(dict)
-]
-"""A read-only dict: a loaded pack can't be changed by accident (REQ-EP-110)."""
+
+class FrozenDict[K, V](dict[K, V]):
+    """A dict that refuses changes (REQ-EP-110) but still copies and pickles (REQ-EP-113).
+    A read-only view (MappingProxyType) can't be pickled, so it can't be used here."""
+
+    def _refuse(self, *args: object, **kwargs: object) -> NoReturn:
+        raise TypeError("a loaded Exam Pack is read-only")
+
+    __setitem__ = __delitem__ = _refuse
+    clear = pop = popitem = setdefault = update = _refuse
+
+    def __ior__(self, other: Iterable[Any]) -> Self:  # type: ignore[override,misc]
+        self._refuse()
+
+    def __reduce__(self) -> tuple[type[Self], tuple[dict[K, V]]]:
+        return (type(self), (dict(self),))  # rebuild in one step, never item by item
+
+
+type FrozenMap[K, V] = Annotated[Mapping[K, V], AfterValidator(FrozenDict), PlainSerializer(dict)]
+"""A read-only dict: assigning to it raises TypeError (REQ-EP-110)."""
 
 type Frozen[T] = Annotated[Sequence[T], AfterValidator(tuple)]
 """A read-only list (stored as a tuple): written in YAML as a list, as before (REQ-EP-110)."""
@@ -162,7 +183,7 @@ class Pricing(_Model):  # G-02; values are placeholders until the owner decides 
     price_inr: Annotated[Number, Field(ge=0, max_digits=10, decimal_places=2)]
     includes: PricingIncludes
     free_allowance: FrozenMap[PluginCode, Annotated[StrictInt, Field(ge=0)]] = Field(
-        default_factory=lambda: MappingProxyType({})
+        default_factory=FrozenDict
     )
 
 
@@ -203,7 +224,7 @@ class Section(_Model):
 
 
 class Pattern(_Model):
-    version: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+    version: Text
     duration_min: Count
     sections: Annotated[Frozen[Section], Field(min_length=1)]
     scoring: Annotated[FrozenMap[UpperCode, ScoringRule], Field(min_length=1)]
@@ -237,8 +258,8 @@ def _check_keys(field: str, keys: set[str], subjects: set[str], problems: list[s
 
 class ExamPack(_Model):
     code: UpperCode
-    name: Annotated[str, Field(min_length=1)]
-    conducting_body: Annotated[str, Field(min_length=1)]
+    name: Text
+    conducting_body: Text
     subject_family_refs: Annotated[Frozen[UpperCode], Field(min_length=1)]
     languages: Annotated[Frozen[LangCode], Field(min_length=1)]
     question_types: Annotated[Frozen[UpperCode], Field(min_length=1)]

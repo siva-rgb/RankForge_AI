@@ -6,6 +6,10 @@ each, so a failing test points at exactly one rule.
 
 from __future__ import annotations
 
+import copy
+import pickle
+import sys
+import threading
 from collections.abc import Callable
 from decimal import Decimal
 from pathlib import Path
@@ -454,3 +458,110 @@ def test_req_ep_312_yaml_merge_keys_work(tmp_path: Path) -> None:
 
 def test_req_ep_313_unusable_path_is_a_pack_error() -> None:
     assert problems(Path("bad\x00name.yaml")) == ["cannot read: embedded null character"]
+
+
+# ---- Round 6: fixes from review pass 2 (REQ-EP-110, 112 extended; 113, 212, 310, 314) ----------
+ALL_FIXTURES = ["jee_main", "neet_ug", "rrb_ntpc"]
+
+
+def test_req_ep_110_per_subject_freshness_map_is_read_only() -> None:
+    rrb = load_pack(FIXTURES / "rrb_ntpc")
+    assert not isinstance(rrb.freshness, str)
+    with pytest.raises(TypeError):
+        rrb.freshness["GA"] = "static"  # type: ignore[index]
+    for refused in ("clear", "popitem"):
+        with pytest.raises(TypeError):
+            getattr(rrb.freshness, refused)()
+
+
+@pytest.mark.parametrize("name", ALL_FIXTURES)
+def test_req_ep_113_copy_pickle_and_json_keep_the_pack(name: str) -> None:
+    pack = load_pack(FIXTURES / name)
+    assert pickle.loads(pickle.dumps(pack)) == pack  # noqa: S301 (our own bytes)
+    assert copy.deepcopy(pack) == pack
+    assert pack.model_copy(deep=True) == pack
+    assert ExamPack.model_validate_json(pack.model_dump_json()) == pack  # F1.3 stores JSON
+    assert ExamPack.model_validate(pack.model_dump(mode="json")) == pack
+    copied = copy.deepcopy(pack)
+    with pytest.raises(TypeError):
+        copied.grounding_policy["X"] = "y"  # type: ignore[index]  # copies stay read-only
+
+
+def test_req_ep_113_json_keeps_marks_exact() -> None:
+    rrb = load_pack(FIXTURES / "rrb_ntpc")
+    pattern_json = rrb.stages[0].patterns[0].model_dump_json()
+    assert '"wrong":-0.333' in pattern_json  # a JSON number, not the text "-0.333"
+    back = type(rrb.stages[0].patterns[0]).model_validate_json(pattern_json)
+    assert back.scoring["MCQ_SINGLE"].wrong == Decimal("-0.333")
+
+
+def test_req_ep_112_unattempted_not_below_wrong(tmp_path: Path) -> None:
+    got = problems_of(
+        tmp_path, lambda d: pattern(d)["scoring"]["MCQ_SINGLE"].update(unattempted=-2.0)
+    )
+    assert got == [
+        "stages[0].patterns[0].scoring.MCQ_SINGLE: "
+        "unattempted: must be at least wrong and less than correct"
+    ]
+    data = jee()
+    pattern(data)["scoring"]["MCQ_SINGLE"]["unattempted"] = -1.0  # equal to wrong: allowed
+    assert load_pack(write(tmp_path, data)).code == "JEE_MAIN"
+
+
+@pytest.mark.parametrize("key", ["name", "conducting_body"])
+def test_req_ep_112_no_blank_names(tmp_path: Path, key: str) -> None:
+    got = problems_of(tmp_path, lambda d: d.update({key: "   "}))
+    assert got == [f"{key}: String should have at least 1 character"]
+
+
+def test_req_ep_112_single_number_is_not_a_range(tmp_path: Path) -> None:
+    got = problems_of(
+        tmp_path, lambda d: d["quality_rubric"]["difficulty"]["easy"].update(traps="3")
+    )
+    assert all(p.startswith("quality_rubric.difficulty.easy.traps") for p in got)
+    assert any("should match pattern" in p for p in got)
+
+
+def test_req_ep_212_parts_only_pattern_needs_marks_only_for_used_types(tmp_path: Path) -> None:
+    data = jee()
+    data["question_types"].append("MATRIX_MATCH")  # declared, unused, no marks: fine here
+    assert load_pack(write(tmp_path, data)).question_types[-1] == "MATRIX_MATCH"
+
+
+@pytest.mark.parametrize(
+    ("content", "expected"),
+    [
+        ("code: 2024-02-30\n", "bad YAML value: day is out of range for month"),
+        ("code: !!int abc\n", "bad YAML value: invalid literal for int() with base 10: 'abc'"),
+        ("code: !!bool maybe\n", "bad YAML value: 'maybe'"),
+    ],
+    ids=["date", "int-tag", "bool-tag"],
+)
+def test_req_ep_310_bad_yaml_values_are_pack_errors(
+    tmp_path: Path, content: str, expected: str
+) -> None:
+    assert problems(write_raw(tmp_path, content)) == [expected]
+
+
+def test_req_ep_314_not_a_file(tmp_path: Path) -> None:
+    (tmp_path / "pack.yaml").mkdir()  # a folder whose pack.yaml is itself a folder
+    assert problems(tmp_path) == ["not a file"]
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows device names")
+def test_req_ep_314_windows_device_name_does_not_hang() -> None:
+    # Reading CON waits for keyboard input, so load in a background thread and fail after
+    # 5 s instead of hanging the whole test run (a daemon thread doesn't block pytest's exit).
+    result: list[BaseException] = []
+
+    def attempt() -> None:
+        try:
+            load_pack("CON")
+        except BaseException as e:
+            result.append(e)
+
+    worker = threading.Thread(target=attempt, daemon=True)
+    worker.start()
+    worker.join(timeout=5)
+    assert result, "load_pack('CON') hung (it tried to read the console)"
+    assert isinstance(result[0], PackError) and result[0].problems == ["not a file"]

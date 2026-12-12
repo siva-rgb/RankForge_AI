@@ -1187,6 +1187,45 @@ Next code task: **F1.1** (Exam Pack schema and loader). C-SME-PHY, owner paperwo
   - ruff, ruff format and strict mypy (`packages`, `apps/api` and the test file) are clean;
   - the 14 new tests failed against the Round 4 code before the fixes.
 
+- **Independent review 2 (2026-12-12, at `dde67c2`; both gates passed after a stray repo-root `.mypy_cache/` was deleted):** no blockers, 3 should-fix items and 5 nits, all reproduced, and Claude re-ran the 3 should-fix items. All 8 Round 5 fixes held up, including variations the tests don't cover. But two of Claude's Round 5 type designs broke things F1.3 needs:
+  1. `FrozenMap` used `MappingProxyType`, which can't be pickled, so pickling, deep-copying or `model_copy(deep=True)` a pack failed.
+  2. `Number` refused text everywhere, including Pydantic's own JSON, which writes Decimals as `"4.0"`, so a pack saved as JSON couldn't be loaded back. F1.3 stores patterns as JSON (`config_jsonb`).
+  3. Older than Round 5: PyYAML raises plain Python errors for some values (the date `2024-02-30`, `!!int abc`, a 5000-digit number), and they escaped as non-PackErrors.
+
+  The nits:
+  - 4: a longer error path for the freshness map, which goes to backlog item 9;
+  - 5: a blank `name` or `conducting_body` loaded;
+  - 6: `traps: "3"` loaded as text;
+  - 7: `load_pack("CON")` hung on Windows, waiting for console input;
+  - 8: test gaps: copy, pickle and JSON; no case showing a parts-only pattern doesn't need marks for unused types; nothing for `unattempted` below `wrong`.
+
+  The owner approved fixing 1–3 and 5–8 and asked Claude to make all the changes this round, development code included.
+
+- **Round 6: fixes from review 2.** The tests were written first: 13 failed against `dde67c2`. The 2 that already passed guard behaviour that was already right.
+
+  | ID | The loader shall… | Review 2 item |
+  |---|---|---|
+  | REQ-EP-110 (extended) | keep the per-subject freshness map read-only too, refusing every changing method (`clear`, `pop`, `popitem`, `update`, `setdefault`, `\|=`) | 1, 8 |
+  | REQ-EP-113 (new) | keep a pack unchanged through pickle, `deepcopy`, `model_copy(deep=True)` and a JSON dump and reload; write marks to JSON as numbers, so `-0.333` comes back exact; keep copies read-only | 1, 2 |
+  | REQ-EP-112 (extended) | reject `unattempted` below `wrong` (equal is allowed), a blank `name` or `conducting_body`, and a single number written as range text (`"3"`) | 5, 6, 8 |
+  | REQ-EP-212 (extended) | not ask a parts-only pattern for marks for declared types it doesn't use | 8 |
+  | REQ-EP-310 (extended) | report bad YAML values (an impossible date, `!!int abc`, `!!bool maybe`) as `bad YAML value: …` | 3 |
+  | REQ-EP-314 (new) | report a path that exists but isn't a file (a folder, or a device like `CON`) as `not a file`, without reading it | 7 |
+
+  - Changes:
+    - `FrozenDict`, a `dict` subclass whose changing methods raise `TypeError` and whose `__reduce__` rebuilds it in one step, so it pickles, replaces `MappingProxyType`;
+    - `Number` is written to JSON as a number;
+    - a shared `Text` type (stripped, non-blank) for `name`, `conducting_body` and `version`;
+    - `RangeText` now requires `-` or `+`;
+    - the loader checks `exists() and not is_file()` before reading, and catches `ValueError`, `TypeError`, `KeyError` and `AttributeError` from parsing.
+  - The `CON` test runs `load_pack` in a daemon thread with a 5 s limit, because the first version hung the whole run against the unfixed code. A regression now fails instead of hanging. It runs on Windows only.
+
+  Proved by (2026-12-12):
+  - **66 passed**;
+  - ruff, ruff format and strict mypy (`packages`, `apps/api` and the test file) are clean;
+  - all 6 ways of changing a loaded map are refused;
+  - the prototype in scratch and the repo code are identical.
+
 ---
 
 ## Glossary

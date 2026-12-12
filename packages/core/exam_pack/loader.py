@@ -80,6 +80,8 @@ def load_pack(path: str | Path) -> ExamPack:
         p = p / PACK_FILE
 
     shown = p.as_posix()  # the path as written in every message, with / on Windows too
+    if p.exists() and not p.is_file():  # a folder, or a device like CON that would wait forever
+        raise PackError(shown, ["not a file"])
 
     try:
         text = p.read_text(encoding="utf-8")
@@ -107,6 +109,8 @@ def load_pack(path: str | Path) -> ExamPack:
         raise PackError(shown, [f"line {line}: {str(e).splitlines()[0]}"]) from e
     except RecursionError as e:
         raise PackError(shown, ["nested too deeply"]) from e
+    except (ValueError, TypeError, KeyError, AttributeError) as e:  # PyYAML building a value,
+        raise PackError(shown, [f"bad YAML value: {e}"]) from e  # e.g. the date 2024-02-30
 
     try:
         return ExamPack.model_validate(data)
